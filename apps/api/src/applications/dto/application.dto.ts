@@ -52,6 +52,18 @@ export class CreateApplicationDto {
 
   @IsOptional()
   @IsBoolean()
+  shady?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  longShot?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  hot?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   coverLetter?: boolean;
 
   @IsOptional()
@@ -93,6 +105,14 @@ export class UpdateApplicationDto {
   @IsOptional()
   @IsBoolean()
   easyApply?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  shady?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  longShot?: boolean;
 
   @IsOptional()
   @IsBoolean()

@@ -75,6 +75,8 @@ export function ApplicationPage() {
   const [easyApply, setEasyApply] = useState(false);
   const [coverLetter, setCoverLetter] = useState(false);
   const [hot, setHot] = useState(false);
+  const [shady, setShady] = useState(false);
+  const [longShot, setLongShot] = useState(false);
   const [appliedAt, setAppliedAt] = useState(getLocalDateValue);
   const [description, setDescription] = useState('');
   const [isDescriptionEditing, setIsDescriptionEditing] = useState(false);
@@ -104,6 +106,8 @@ export function ApplicationPage() {
           setEasyApply(app.easyApply || false);
           setCoverLetter(app.coverLetter || false);
           setHot(app.hot || false);
+          setShady(app.shady || false);
+          setLongShot(app.longShot || false);
           // Format appliedAt for date input (YYYY-MM-DD)
           if (app.appliedAt) {
             setAppliedAt(getApplicationDateValue(app.appliedAt));
@@ -111,6 +115,9 @@ export function ApplicationPage() {
           setDescription(app.jobDescriptionMd || '');
           setTags(app.tags);
         } else if (isNew) {
+          setHot(false);
+          setShady(false);
+          setLongShot(false);
           setJobReqUrl('');
           setIsJobReqUrlEditing(false);
           setSalaryRange('');
@@ -241,7 +248,10 @@ export function ApplicationPage() {
           salaryRange: nextSalaryRange ?? undefined,
           workLocation: workLocation || undefined,
           easyApply,
+          shady,
+          longShot,
           coverLetter,
+          hot,
           initialState,
           appliedAt: initialState === 'APPLIED' ? appliedAt : undefined,
         });
@@ -257,6 +267,8 @@ export function ApplicationPage() {
           salaryRange: nextSalaryRange === (application?.salaryRange ?? null) ? undefined : nextSalaryRange,
           workLocation: workLocation || undefined,
           easyApply,
+          shady,
+          longShot,
           coverLetter,
           hot,
           appliedAt: appliedAt || undefined,
@@ -544,7 +556,7 @@ export function ApplicationPage() {
           </div>
 
           {/* Application Flags */}
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
             <label className="flex items-center gap-2 text-gray-300 cursor-pointer" title="Easy apply - one-click or quick application">
               <input
                 type="checkbox"
@@ -572,6 +584,28 @@ export function ApplicationPage() {
               />
               <span>🔥 Hot</span>
             </label>
+            <label className="flex items-center gap-2 text-gray-300 cursor-pointer" title="A listing that seems sketchy: too vague, possibly AI-generated, or possibly a ghost job.">
+              <input
+                type="checkbox"
+                checked={shady}
+                onChange={(e) => setShady(e.target.checked)}
+                aria-describedby="shady-description"
+                className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500"
+              />
+              <span><span aria-hidden="true">⚠️</span> Shady</span>
+            </label>
+            <span id="shady-description" className="sr-only">A listing that seems sketchy: too vague, possibly AI-generated, or possibly a ghost job.</span>
+            <label className="flex items-center gap-2 text-gray-300 cursor-pointer" title="Applied even though it’s unlikely to lead to an interview.">
+              <input
+                type="checkbox"
+                checked={longShot}
+                onChange={(e) => setLongShot(e.target.checked)}
+                aria-describedby="longShot-description"
+                className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500"
+              />
+              <span><span aria-hidden="true">🎯</span> Long Shot</span>
+            </label>
+            <span id="longShot-description" className="sr-only">Applied even though it’s unlikely to lead to an interview.</span>
           </div>
 
           {/* Tags */}

@@ -42,12 +42,12 @@ const WorkLocationBadge = ({ location }: { location: string | null | undefined }
   );
 };
 
-const FireIcon = ({ active }: { active: boolean }) => (
+const FireIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 20 20"
     fill="currentColor"
-    className={`w-5 h-5 transition-colors ${active ? 'text-orange-500' : 'text-gray-600 hover:text-orange-400'}`}
+    className="w-5 h-5 text-orange-500"
   >
     <path
       fillRule="evenodd"
@@ -56,6 +56,31 @@ const FireIcon = ({ active }: { active: boolean }) => (
     />
   </svg>
 );
+
+function PriorityButton({ app, onToggleHot }: {
+  app: Application;
+  onToggleHot: (event: React.MouseEvent, app: Application) => void;
+}) {
+  const flag = app.shady ? 'Shady' : app.longShot ? 'Long Shot' : '';
+  const title = app.hot
+    ? `Hot since ${app.hotDate ? new Date(app.hotDate).toLocaleDateString() : 'unknown'} · Unmark as hot`
+    : flag ? `${flag} · Mark as hot` : 'Mark as hot';
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => onToggleHot(event, app)}
+      aria-label={title}
+      aria-pressed={app.hot}
+      title={title}
+      className="group inline-flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-gray-600 focus-visible:ring-2"
+    >
+      {app.hot ? <FireIcon /> : app.shady ? '⚠️' : app.longShot ? '🎯' : (
+        <span aria-hidden="true" className="text-gray-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">+</span>
+      )}
+    </button>
+  );
+}
 
 export function ListPage() {
   const navigate = useNavigate();
@@ -366,13 +391,7 @@ export function ListPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        onClick={(e) => handleToggleHot(e, app)}
-                        className="p-0.5 rounded hover:bg-gray-700 transition-colors"
-                        title={app.hot ? `Hot since ${app.hotDate ? new Date(app.hotDate).toLocaleDateString() : 'unknown'}` : 'Mark as hot'}
-                      >
-                        <FireIcon active={app.hot} />
-                      </button>
+                      <PriorityButton app={app} onToggleHot={handleToggleHot} />
                       <Link
                         to={`/companies/${app.company.id}`}
                         onClick={(e) => e.stopPropagation()}
@@ -424,13 +443,7 @@ export function ListPage() {
                     className="hover:bg-gray-700 cursor-pointer"
                   >
                     <td className="px-2 py-3 text-center">
-                      <button
-                        onClick={(e) => handleToggleHot(e, app)}
-                        className="p-1 rounded hover:bg-gray-600 transition-colors"
-                        title={app.hot ? `Hot since ${app.hotDate ? new Date(app.hotDate).toLocaleDateString() : 'unknown'}` : 'Mark as hot'}
-                      >
-                        <FireIcon active={app.hot} />
-                      </button>
+                      <PriorityButton app={app} onToggleHot={handleToggleHot} />
                     </td>
                     <td className="px-4 py-3 text-left text-white font-medium truncate">
                       <Link

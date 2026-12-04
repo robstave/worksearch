@@ -136,6 +136,8 @@ model Application {
   workLocation     WorkLocationType? @default(HYBRID)
   easyApply        Boolean  @default(false)
   coverLetter      Boolean  @default(false)
+  shady            Boolean  @default(false)
+  longShot         Boolean  @default(false)
   hot              Boolean  @default(false)
   hotDate          DateTime?
   appliedAt        DateTime?

@@ -138,6 +138,8 @@ export interface Application {
   salaryRange: string | null;
   currentState: AppState;
   workLocation: WorkLocationType | null;
+  shady: boolean;
+  longShot: boolean;
   hot: boolean;
   hotDate: string | null;
   tags: string[];
@@ -201,12 +203,15 @@ export const applicationsApi = {
     salaryRange?: string;
     jobDescriptionMd?: string;
     workLocation?: WorkLocationType;
+    shady?: boolean;
+    longShot?: boolean;
+    hot?: boolean;
     easyApply?: boolean;
     coverLetter?: boolean;
     initialState?: AppState;
     appliedAt?: string;
   }) => request<Application>('/applications', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: { jobTitle?: string; jobReqUrl?: string | null; salaryRange?: string | null; jobDescriptionMd?: string; tags?: string[]; workLocation?: WorkLocationType; easyApply?: boolean; coverLetter?: boolean; hot?: boolean; appliedAt?: string }) =>
+  update: (id: string, data: { jobTitle?: string; jobReqUrl?: string | null; salaryRange?: string | null; jobDescriptionMd?: string; tags?: string[]; workLocation?: WorkLocationType; shady?: boolean; longShot?: boolean; easyApply?: boolean; coverLetter?: boolean; hot?: boolean; appliedAt?: string }) =>
     request<Application>(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   move: (id: string, toState: AppState, options?: { note?: string; transitionedAt?: string }) =>
     request<{ applicationId: string; fromState: AppState; toState: AppState; transitionedAt: string }>(

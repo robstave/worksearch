@@ -1,15 +1,23 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { EmptyState } from './ui/empty-state';
+import { Skeleton } from './ui/skeleton';
+import { useToast } from './ui/use-toast';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { companiesApi } from '../api';
 import type { Company } from '../api';
 
 interface CompanyTypeaheadProps {
+  id?: string;
   value: string; // companyId
   onChange: (companyId: string) => void;
   /** Pre-set the display text (for when navigating from a company page) */
   initialCompanyName?: string;
 }
 
-export function CompanyTypeahead({ value, onChange, initialCompanyName }: CompanyTypeaheadProps) {
+export function CompanyTypeahead({ id, value, onChange, initialCompanyName }: CompanyTypeaheadProps) {
+  const toast = useToast();
+  const revision = useRef(0);
   const [query, setQuery] = useState(initialCompanyName ?? '');
   const [results, setResults] = useState<Company[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -20,22 +28,28 @@ export function CompanyTypeahead({ value, onChange, initialCompanyName }: Compan
 
   // If value is set but we don't have a name yet, fetch it
   useEffect(() => {
+    let active = true;
     if (value && !selectedName) {
       companiesApi.get(value).then((c) => {
+        if (!active) return;
         setSelectedName(c.name);
         setQuery(c.name);
-      }).catch(() => {});
+      }).catch(() => { if (active) toast('Could not load company', 'destructive'); });
     }
-  }, [value]);
+    return () => { active = false; };
+  }, [value, selectedName, toast]);
 
   const searchCompanies = useCallback(async (searchQuery: string) => {
+    const request = ++revision.current;
     if (!searchQuery.trim()) {
       setResults([]);
+      setLoading(false);
       return;
     }
     setLoading(true);
     try {
       const res = await companiesApi.list({ search: searchQuery, limit: 15 });
+      if (request !== revision.current) return;
       setResults(res.items);
       
       // Auto-select if there's an exact match (case-insensitive)
@@ -47,13 +61,17 @@ export function CompanyTypeahead({ value, onChange, initialCompanyName }: Compan
         onChange(exactMatch.id);
       }
     } catch {
+      if (request !== revision.current) return;
+      toast('Could not search companies', 'destructive');
       setResults([]);
     } finally {
-      setLoading(false);
+      if (request === revision.current) setLoading(false);
     }
-  }, [onChange]);
+  }, [onChange, toast]);
 
   const handleInputChange = (text: string) => {
+    ++revision.current;
+    setLoading(Boolean(text.trim()));
     setQuery(text);
     // Clear selection if user edits the text
     if (selectedName && text !== selectedName) {
@@ -70,6 +88,9 @@ export function CompanyTypeahead({ value, onChange, initialCompanyName }: Compan
   };
 
   const handleSelect = (company: Company) => {
+    ++revision.current;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setLoading(false);
     setQuery(company.name);
     setSelectedName(company.name);
     onChange(company.id);
@@ -84,7 +105,11 @@ export function CompanyTypeahead({ value, onChange, initialCompanyName }: Compan
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      revision.current = -1;
+    };
   }, []);
 
   const isValid = !!value && !!selectedName;
@@ -92,7 +117,10 @@ export function CompanyTypeahead({ value, onChange, initialCompanyName }: Compan
   return (
     <div ref={wrapperRef} className="relative">
       <div className="relative">
-        <input
+        <Input
+          id={id}
+          aria-label={id ? undefined : "Company"}
+          onKeyDown={event => { if (event.key === 'Escape') setIsOpen(false); }}
           type="text"
           value={query}
           onChange={(e) => handleInputChange(e.target.value)}
@@ -103,52 +131,50 @@ export function CompanyTypeahead({ value, onChange, initialCompanyName }: Compan
             }
           }}
           placeholder="Type to search companies..."
-          className={`w-full px-3 py-2 pr-9 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+          className={`min-h-10 pr-9 ${
             isValid
-              ? 'border-green-500'
+              ? 'border-success'
               : query.trim() && !isValid
-                ? 'border-yellow-500'
-                : 'border-gray-600'
+                ? 'border-warning'
+                : 'border-border'
           }`}
         />
         {/* Status indicator */}
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none">
           {loading ? (
-            <span className="text-gray-400 animate-pulse">...</span>
+            <Skeleton className="block size-4" />
           ) : isValid ? (
-            <span className="text-green-400">✓</span>
+            <span className="text-success">✓</span>
           ) : query.trim() ? (
-            <span className="text-yellow-400">?</span>
+            <span className="text-warning">?</span>
           ) : null}
         </span>
       </div>
 
       {/* Dropdown results */}
       {isOpen && query.trim() && (
-        <div className="absolute z-50 mt-1 w-full bg-gray-800 border border-gray-600 rounded-md shadow-lg max-h-60 overflow-auto">
-          {results.length > 0 ? (
+        <div className="absolute z-50 mt-1 w-full bg-popover border border-border rounded-md shadow-lg max-h-60 overflow-auto">
+          {!loading && results.length > 0 ? (
             results.map((c) => (
-              <button
+              <Button variant="ghost"
                 key={c.id}
                 type="button"
                 onClick={() => handleSelect(c)}
-                className={`w-full text-left px-3 py-2 hover:bg-gray-700 text-sm transition-colors ${
-                  c.id === value ? 'bg-gray-700 text-green-400' : 'text-white'
+                className={`min-h-10 h-auto w-full justify-start whitespace-normal break-words text-left px-3 py-2 ${
+                  c.id === value ? 'bg-accent text-success' : 'text-foreground'
                 }`}
               >
                 <span className="font-medium">{c.name}</span>
                 {c.applicationCount > 0 && (
-                  <span className="ml-2 text-gray-400 text-xs">
+                  <span className="ml-2 text-muted-foreground text-xs">
                     ({c.applicationCount} app{c.applicationCount !== 1 ? 's' : ''})
                   </span>
                 )}
-                {c.star && <span className="ml-1 text-yellow-400">★</span>}
-              </button>
+                {c.star && <span className="ml-1 text-warning">★</span>}
+              </Button>
             ))
           ) : !loading ? (
-            <div className="px-3 py-2 text-sm text-gray-400">
-              No companies match "{query}"
-            </div>
+            <EmptyState className="border-0 p-3" title={'No matching companies'} description={query} />
           ) : null}
         </div>
       )}

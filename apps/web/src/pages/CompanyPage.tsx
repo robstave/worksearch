@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -23,6 +24,7 @@ const FireIcon = ({ active }: { active: boolean }) => (
 );
 
 export function CompanyPage() {
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isNew = id === 'new';
@@ -151,7 +153,10 @@ export function CompanyPage() {
 
   const handleDelete = async () => {
     if (!id || isNew) return;
-    if (!confirm('Delete this company? This will also delete all applications for this company.')) return;
+    if (!await requestConfirmation({
+      title: 'Delete this company?',
+      description: 'This will also delete all applications for this company.',
+    })) return;
 
     try {
       await companiesApi.delete(id);
@@ -176,6 +181,7 @@ export function CompanyPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
+      {confirmationDialog}
       {/* Header */}
       <div className="mb-6">
         <Link to="/companies" className="text-blue-400 hover:underline mb-2 inline-block">

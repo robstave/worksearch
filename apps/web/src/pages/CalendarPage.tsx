@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { eventsApi } from '../api';
@@ -43,6 +44,7 @@ function isPast(date: Date) {
 }
 
 export function CalendarPage() {
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,7 +126,10 @@ export function CalendarPage() {
   };
 
   const handleDeleteEvent = async (eventId: string) => {
-    if (!confirm('Delete this event?')) return;
+    if (!await requestConfirmation({
+      title: 'Delete this event?',
+      description: 'This action cannot be undone.',
+    })) return;
     try {
       await eventsApi.delete(eventId);
       setEvents((prev) => prev.filter((e) => e.id !== eventId));
@@ -152,6 +157,7 @@ export function CalendarPage() {
 
   return (
     <div className="max-w-7xl mx-auto">
+      {confirmationDialog}
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold text-white">Calendar</h1>

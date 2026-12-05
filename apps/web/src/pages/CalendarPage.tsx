@@ -2,22 +2,14 @@ import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { eventsApi } from '../api';
-import type { CalendarEvent, CalendarEventType } from '../api';
-import { LoadingScreen } from '@/components/ui/spinner';
+import type { CalendarEvent } from '../api';
+import { Skeleton } from '@/components/ui/skeleton';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { useToast } from '@/components/ui/use-toast';
+import { EventBadge, EventList } from './CalendarPage/EventList';
+import { eventTypes } from './CalendarPage/eventTypes';
 import { Button } from '@/components/ui/button';
-
-const EVENT_TYPE_CONFIG: Record<CalendarEventType, { label: string; color: string; icon: string }> = {
-  SCREENING: { label: 'Screening', color: 'bg-purple-500', icon: '📋' },
-  INTERVIEW: { label: 'Interview', color: 'bg-green-500', icon: '🎤' },
-  TECH_SCREENING: { label: 'Tech Screen', color: 'bg-cyan-500', icon: '💻' },
-  TODO: { label: 'Todo', color: 'bg-yellow-500', icon: '✅' },
-  MEETUP: { label: 'Meetup', color: 'bg-pink-500', icon: '👥' },
-  FOLLOWUP: { label: 'Follow-up', color: 'bg-blue-500', icon: '📞' },
-  CALL: { label: 'Call', color: 'bg-indigo-500', icon: '📱' },
-  DEADLINE: { label: 'Deadline', color: 'bg-red-500', icon: '⏰' },
-  NONE: { label: 'Event', color: 'bg-gray-500', icon: '📅' },
-  OTHER: { label: 'Other', color: 'bg-gray-500', icon: '📌' },
-};
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate();
@@ -48,7 +40,7 @@ export function CalendarPage() {
   const navigate = useNavigate();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const toast = useToast();
 
   // Calendar navigation state
   const now = new Date();
@@ -61,13 +53,13 @@ export function CalendarPage() {
         const res = await eventsApi.list();
         setEvents(res.items);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load events');
+        toast(err instanceof Error ? err.message : 'Failed to load events', 'destructive');
       } finally {
         setLoading(false);
       }
     };
     loadEvents();
-  }, []);
+  }, [toast]);
 
   // Upcoming events (today and future, limited to 10)
   const upcomingEvents = useMemo(() => {
@@ -132,14 +124,15 @@ export function CalendarPage() {
     })) return;
     try {
       await eventsApi.delete(eventId);
+      toast('Event deleted', 'success');
       setEvents((prev) => prev.filter((e) => e.id !== eventId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete event');
+      toast(err instanceof Error ? err.message : 'Failed to delete event', 'destructive');
     }
   };
 
   if (loading) {
-    return <LoadingScreen message="Loading calendar..." />;
+    return <div role="status" aria-label="Loading calendar" className="space-y-4"><Skeleton className="h-10 w-40" /><Skeleton className="h-40" /><Skeleton className="h-80" /></div>;
   }
 
   // Calendar grid data
@@ -156,176 +149,47 @@ export function CalendarPage() {
   while (calendarCells.length % 7 !== 0) calendarCells.push(null);
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-6">
       {confirmationDialog}
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold text-white">Calendar</h1>
-        <Button
-          onClick={() => navigate('/events/new')}
-          className="bg-green-600 hover:bg-green-700"
-        >
-          + New Event
-        </Button>
-      </div>
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded text-red-400">
-          {error}
-          <button onClick={() => setError('')} className="ml-2 underline">Dismiss</button>
-        </div>
-      )}
-
-      {/* Upcoming Events List */}
-      <div className="bg-gray-800 rounded-lg p-6 mb-6">
-        <h2 className="text-xl font-semibold text-white mb-4">
-          Upcoming Events {upcomingEvents.length > 0 && <span className="text-sm text-gray-400">({upcomingEvents.length})</span>}
-        </h2>
-        {upcomingEvents.length === 0 ? (
-          <p className="text-gray-500 italic">No upcoming events. Click "+ New Event" to create one.</p>
-        ) : (
-          <div className="space-y-2">
-            {upcomingEvents.map((event) => {
-              const cfg = EVENT_TYPE_CONFIG[event.type] || EVENT_TYPE_CONFIG.NONE;
-              const eventDate = new Date(event.scheduledAt);
-              const todayEvent = isToday(eventDate);
-              return (
-                <div
-                  key={event.id}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer hover:bg-gray-650 ${
-                    todayEvent ? 'bg-gray-700 ring-1 ring-blue-500' : 'bg-gray-700'
-                  }`}
-                  onClick={() => navigate(`/events/${event.id}`)}
-                >
-                  {/* Type Icon */}
-                  <span className="text-lg flex-shrink-0" title={cfg.label}>
-                    {cfg.icon}
-                  </span>
-                  {/* Date */}
-                  <div className="flex-shrink-0 w-20 text-center">
-                    <div className={`text-xs font-medium ${todayEvent ? 'text-blue-400' : 'text-gray-400'}`}>
-                      {todayEvent ? 'TODAY' : eventDate.toLocaleDateString('default', { month: 'short', day: 'numeric' })}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {eventDate.toLocaleTimeString('default', { hour: 'numeric', minute: '2-digit' })}
-                    </div>
-                  </div>
-                  {/* Details */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium text-white ${cfg.color}`}>
-                        {cfg.label}
-                      </span>
-                      <span className="text-white font-medium truncate">{event.title}</span>
-                      {event.confirmed && (
-                        <span className="flex-shrink-0 text-green-400 text-xs font-bold" title="Confirmed">✓</span>
-                      )}
-                    </div>
-                    {(event.company || event.application) && (
-                      <div className="text-xs text-gray-400 mt-0.5 truncate">
-                        {event.company && <span>{event.company.name}</span>}
-                        {event.company && event.application && <span> · </span>}
-                        {event.application && <span>{event.application.jobTitle}</span>}
-                      </div>
-                    )}
-                  </div>
-                  {/* Actions */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteEvent(event.id);
-                    }}
-                    className="text-gray-500 hover:text-red-400 text-sm flex-shrink-0"
-                    title="Delete event"
-                  >
-                    ✕
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Past Events (collapsed) */}
-      {pastEvents.length > 0 && (
-        <div className="bg-gray-800 rounded-lg p-6 mb-6">
-          <h2 className="text-xl font-semibold text-white mb-4">
-            Recent Past Events <span className="text-sm text-gray-400">({pastEvents.length})</span>
-          </h2>
-          <div className="space-y-2">
-            {pastEvents.map((event) => {
-              const cfg = EVENT_TYPE_CONFIG[event.type] || EVENT_TYPE_CONFIG.NONE;
-              const eventDate = new Date(event.scheduledAt);
-              return (
-                <div
-                  key={event.id}
-                  className="flex items-center gap-3 p-3 bg-gray-700 rounded-lg opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
-                  onClick={() => navigate(`/events/${event.id}`)}
-                >
-                  <span className="text-lg flex-shrink-0">{cfg.icon}</span>
-                  <div className="flex-shrink-0 w-20 text-center">
-                    <div className="text-xs text-gray-400">
-                      {eventDate.toLocaleDateString('default', { month: 'short', day: 'numeric' })}
-                    </div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium text-white ${cfg.color}`}>
-                        {cfg.label}
-                      </span>
-                      <span className="text-gray-300 font-medium truncate">{event.title}</span>
-                    </div>
-                    {(event.company || event.application) && (
-                      <div className="text-xs text-gray-500 mt-0.5 truncate">
-                        {event.company?.name}
-                        {event.company && event.application && ' · '}
-                        {event.application?.jobTitle}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Monthly Calendar Grid */}
-      <div className="bg-gray-800 rounded-lg p-6">
+      <PageHeader title="Calendar" className="flex flex-wrap items-center justify-between gap-3">
+        <Button onClick={() => navigate('/events/new')} className="min-h-10">+ New Event</Button>
+      </PageHeader>
+      <EventList events={upcomingEvents} onDelete={handleDeleteEvent} />
+      {pastEvents.length > 0 && <EventList events={pastEvents} />}
+      <Card className="px-2 sm:px-6">
         {/* Month Navigation */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-xl font-semibold text-foreground">
               {monthName} {viewYear}
             </h2>
-            <button
+            <Button
               onClick={handleToday}
-              className="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 rounded border border-gray-600"
+              variant="outline" className="min-h-10"
             >
               Today
-            </button>
+            </Button>
           </div>
           <div className="flex gap-2">
-            <button
+            <Button
               onClick={handlePrevMonth}
-              className="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded"
+              aria-label="Previous month" variant="outline" size="icon" className="size-10"
             >
               ←
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={handleNextMonth}
-              className="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded"
+              aria-label="Next month" variant="outline" size="icon" className="size-10"
             >
               →
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Day Headers */}
         <div className="grid grid-cols-7 gap-1 mb-1">
           {dayLabels.map((label) => (
-            <div key={label} className="text-center text-xs font-medium text-gray-400 py-2">
+            <div key={label} className="text-center text-xs font-medium text-muted-foreground py-2">
               {label}
             </div>
           ))}
@@ -335,7 +199,7 @@ export function CalendarPage() {
         <div className="grid grid-cols-7 gap-1">
           {calendarCells.map((day, i) => {
             if (day === null) {
-              return <div key={`empty-${i}`} className="h-20 bg-gray-900/30 rounded" />;
+              return <div key={`empty-${i}`} className="h-20 bg-surface rounded" />;
             }
 
             const cellDate = new Date(viewYear, viewMonth, day);
@@ -344,56 +208,48 @@ export function CalendarPage() {
             const todayCell = isToday(cellDate);
             const pastCell = isPast(cellDate) && !todayCell;
 
+            const Cell = dayEvents.length ? Button : 'div';
             return (
-              <div
+              <Cell
                 key={`day-${day}`}
-                className={`h-20 rounded p-1 transition-colors ${
-                  todayCell
-                    ? 'bg-blue-900/30 ring-1 ring-blue-500'
-                    : pastCell
-                      ? 'bg-gray-900/30'
-                      : 'bg-gray-700/40'
-                } ${dayEvents.length > 0 ? 'cursor-pointer hover:bg-gray-600/40' : ''}`}
-                onClick={() => {
-                  if (dayEvents.length === 1) {
-                    navigate(`/events/${dayEvents[0].id}`);
-                  } else if (dayEvents.length > 1) {
-                    // Navigate to the first event (could expand to a day view)
-                    navigate(`/events/${dayEvents[0].id}`);
-                  }
-                }}
+                {...(dayEvents.length > 0 && {
+                  'aria-label': `Open ${dayEvents[0].title} on ${cellDate.toLocaleDateString()}`,
+                  variant: 'ghost' as const,
+                  onClick: () => navigate(`/events/${dayEvents[0].id}`),
+                })}
+                className={`block h-auto min-h-20 min-w-0 rounded p-1 text-left align-top ${todayCell ? 'bg-accent ring-1 ring-ring' : pastCell ? 'bg-surface' : 'bg-muted'}`}
               >
                 {/* Day Number */}
-                <div className={`text-xs font-medium mb-0.5 ${
-                  todayCell ? 'text-blue-400 font-bold' : pastCell ? 'text-gray-500' : 'text-gray-300'
+                <span className={`block text-xs font-medium mb-0.5 ${
+                  todayCell ? 'font-bold' : pastCell ? 'text-muted-foreground' : 'text-foreground'
                 }`}>
                   {day}
-                </div>
+                </span>
                 {/* Event Dots / Badges */}
-                <div className="flex flex-wrap gap-0.5">
+                <span className="flex flex-wrap gap-0.5">
                   {dayEvents.slice(0, 3).map((event) => {
-                    const cfg = EVENT_TYPE_CONFIG[event.type] || EVENT_TYPE_CONFIG.NONE;
+                    const cfg = eventTypes[event.type] || eventTypes.NONE;
                     return (
-                      <span
+                      <EventBadge type={event.type}
                         key={event.id}
-                        className={`inline-block text-xs leading-none ${cfg.color} rounded px-1 py-0.5 text-white truncate max-w-full`}
+                        className="truncate px-1 py-0.5 text-xs leading-none"
                         title={`${cfg.icon} ${event.title}${event.company ? ` — ${event.company.name}` : ''}`}
                       >
                         {cfg.icon}
-                      </span>
+                      </EventBadge>
                     );
                   })}
                   {dayEvents.length > 3 && (
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-muted-foreground">
                       +{dayEvents.length - 3}
                     </span>
                   )}
-                </div>
-              </div>
+                </span>
+              </Cell>
             );
           })}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

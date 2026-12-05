@@ -1,26 +1,19 @@
 import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
+import { EventNotes } from './EventPage/EventNotes';
 import { eventsApi, companiesApi, applicationsApi } from '../api';
 import type { CalendarEvent, CalendarEventType, Company, Application } from '../api';
-import { LoadingScreen } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { useToast } from '@/components/ui/use-toast';
 
-const EVENT_TYPE_OPTIONS: { value: CalendarEventType; label: string; icon: string }[] = [
-  { value: 'SCREENING', label: 'Screening', icon: '📋' },
-  { value: 'INTERVIEW', label: 'Interview', icon: '🎤' },
-  { value: 'TECH_SCREENING', label: 'Tech Screening', icon: '💻' },
-  { value: 'TODO', label: 'Todo', icon: '✅' },
-  { value: 'MEETUP', label: 'Meetup', icon: '👥' },
-  { value: 'FOLLOWUP', label: 'Follow-up', icon: '📞' },
-  { value: 'CALL', label: 'Call', icon: '📱' },
-  { value: 'DEADLINE', label: 'Deadline', icon: '⏰' },
-  { value: 'NONE', label: 'None', icon: '📅' },
-  { value: 'OTHER', label: 'Other', icon: '📌' },
-];
-
-// Event types that support Confirmed + Follow-up checkboxes
-const REPLY_EVENT_TYPES: CalendarEventType[] = ['SCREENING', 'INTERVIEW', 'TECH_SCREENING', 'CALL'];
+import { EVENT_TYPE_OPTIONS, REPLY_EVENT_TYPES } from './EventPage/eventTypes';
 
 // Helper to format date for datetime-local input (preserves local timezone)
 const formatDateTimeLocal = (date: Date): string => {
@@ -44,7 +37,7 @@ export function EventPage() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const toast = useToast();
 
   // Form state
   const [title, setTitle] = useState('');
@@ -104,13 +97,13 @@ export function EventPage() {
           setIsNotesEditing(true);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data');
+        toast(err instanceof Error ? err.message : 'Failed to load data', 'destructive');
       } finally {
         setLoading(false);
       }
     };
     loadData();
-  }, [id, isNew, location.state]);
+  }, [id, isNew, location.state, toast]);
 
   // When application changes, auto-set company
   const handleApplicationChange = (appId: string) => {
@@ -125,16 +118,15 @@ export function EventPage() {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      setError('Title is required');
+      toast('Title is required', 'destructive');
       return;
     }
     if (!scheduledAt) {
-      setError('Date and time are required');
+      toast('Date and time are required', 'destructive');
       return;
     }
 
     setSaving(true);
-    setError('');
 
     try {
       const isReplyType = REPLY_EVENT_TYPES.includes(eventType);
@@ -153,12 +145,14 @@ export function EventPage() {
       };
       if (isNew) {
         await eventsApi.create(payload);
+        toast('Event created', 'success');
       } else if (id) {
         await eventsApi.update(id, payload);
+        toast('Event saved', 'success');
       }
       navigate('/calendar');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save');
+      toast(err instanceof Error ? err.message : 'Failed to save', 'destructive');
     } finally {
       setSaving(false);
     }
@@ -174,15 +168,16 @@ export function EventPage() {
     setSaving(true);
     try {
       await eventsApi.delete(id);
+      toast('Event deleted', 'success');
       navigate('/calendar');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete');
+      toast(err instanceof Error ? err.message : 'Failed to delete', 'destructive');
       setSaving(false);
     }
   };
 
   if (loading) {
-    return <LoadingScreen message="Loading event..." />;
+    return <div role="status" aria-label="Loading event" className="mx-auto max-w-4xl space-y-4"><Skeleton className="h-10 w-40" /><Skeleton className="h-96" /></div>;
   }
 
   // Filter applications by selected company if one is set
@@ -193,33 +188,22 @@ export function EventPage() {
   return (
     <div className="max-w-4xl mx-auto">
       {confirmationDialog}
-      {/* Header */}
-      <div className="mb-6">
-        <Link to="/calendar" className="text-blue-400 hover:underline mb-2 inline-block">
-          ← Back to Calendar
-        </Link>
-        <h1 className="text-3xl font-bold text-white">{isNew ? 'New Event' : 'Edit Event'}</h1>
-      </div>
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded text-red-400">
-          {error}
-          <button onClick={() => setError('')} className="ml-2 underline">Dismiss</button>
-        </div>
-      )}
-
-      <div className="bg-gray-800 rounded-lg p-6">
+      <Button asChild variant="link" className="mb-2 min-h-10 px-0">
+        <Link to="/calendar">← Back to Calendar</Link>
+      </Button>
+      <PageHeader title={isNew ? 'New Event' : 'Edit Event'} className="mb-6" />
+      <Card>
         <div className="space-y-4">
           {/* Title */}
           <div>
-            <label className="block text-left text-sm font-medium text-gray-300 mb-1">
-              Title <span className="text-red-400">*</span>
-            </label>
-            <input
+            <Label htmlFor="title" className="mb-1">
+              Title <span className="text-destructive">*</span>
+            </Label>
+            <Input id="title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="min-h-10"
               placeholder="e.g., Phone screen with Google"
             />
           </div>
@@ -228,53 +212,53 @@ export function EventPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Event Type */}
             <div>
-              <label className="block text-left text-sm font-medium text-gray-300 mb-1">
+              <Label htmlFor="eventType" className="mb-1">
                 Event Type
-              </label>
-              <select
+              </Label>
+              <Select id="eventType"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value as CalendarEventType)}
-                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="min-h-10"
               >
                 {EVENT_TYPE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.icon} {opt.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Scheduled Date/Time */}
             <div>
-              <label className="block text-left text-sm font-medium text-gray-300 mb-1">
-                Date & Time <span className="text-red-400">*</span>
-              </label>
-              <input
+              <Label htmlFor="scheduledAt" className="mb-1">
+                Date & Time <span className="text-destructive">*</span>
+              </Label>
+              <Input id="scheduledAt"
                 type="datetime-local"
                 value={scheduledAt}
                 onChange={(e) => setScheduledAt(e.target.value)}
-                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="min-h-10"
               />
             </div>
           </div>
 
           {/* Confirmed + Follow-up (only for reply-type events) */}
           {REPLY_EVENT_TYPES.includes(eventType) && (
-            <div className="p-4 bg-gray-700/50 rounded-lg border border-gray-600 space-y-3">
+            <div className="p-4 bg-surface rounded-lg border border-border space-y-3">
               <div className="flex items-center gap-3">
-                <input
+                <Input
                   id="confirmed"
                   type="checkbox"
                   checked={confirmed}
                   onChange={(e) => setConfirmed(e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-500 bg-gray-700 text-green-500 focus:ring-green-500"
+                  className="size-5 shrink-0 p-0 accent-primary"
                 />
-                <label htmlFor="confirmed" className="text-sm font-medium text-gray-200 cursor-pointer select-none">
+                <Label htmlFor="confirmed" className="flex min-h-10 flex-1 cursor-pointer items-center select-none">
                   ✓ Confirmed — I have replied / acknowledged this event
-                </label>
+                </Label>
               </div>
               <div className="flex items-center gap-3">
-                <input
+                <Input
                   id="createFollowUp"
                   type="checkbox"
                   checked={createFollowUp}
@@ -287,20 +271,20 @@ export function EventPage() {
                       setFollowUpAt(formatDateTimeLocal(d));
                     }
                   }}
-                  className="w-4 h-4 rounded border-gray-500 bg-gray-700 text-blue-500 focus:ring-blue-500"
+                  className="size-5 shrink-0 p-0 accent-primary"
                 />
-                <label htmlFor="createFollowUp" className="text-sm font-medium text-gray-200 cursor-pointer select-none">
+                <Label htmlFor="createFollowUp" className="flex min-h-10 flex-1 cursor-pointer items-center select-none">
                   📞 Schedule follow-up event (thank-you / check-in)
-                </label>
+                </Label>
               </div>
               {createFollowUp && (
                 <div className="ml-7">
-                  <label className="block text-xs text-gray-400 mb-1">Follow-up date &amp; time</label>
-                  <input
+                  <Label htmlFor="followUpAt" className="mb-1">Follow-up date &amp; time</Label>
+                  <Input id="followUpAt"
                     type="datetime-local"
                     value={followUpAt}
                     onChange={(e) => setFollowUpAt(e.target.value)}
-                    className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="min-h-10"
                   />
                 </div>
               )}
@@ -309,10 +293,10 @@ export function EventPage() {
 
           {/* Company Selector */}
           <div>
-            <label className="block text-left text-sm font-medium text-gray-300 mb-1">
-              Company <span className="text-xs text-gray-500">(optional)</span>
-            </label>
-            <select
+            <Label htmlFor="companyId" className="mb-1">
+              Company <span className="text-xs text-muted-foreground">(optional)</span>
+            </Label>
+            <Select id="companyId"
               value={companyId}
               onChange={(e) => {
                 setCompanyId(e.target.value);
@@ -321,24 +305,24 @@ export function EventPage() {
                   setApplicationId('');
                 }
               }}
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="min-h-10"
             >
               <option value="">No company</option>
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Application Selector */}
           <div>
-            <label className="block text-left text-sm font-medium text-gray-300 mb-1">
-              Application <span className="text-xs text-gray-500">(optional)</span>
-            </label>
-            <select
+            <Label htmlFor="applicationId" className="mb-1">
+              Application <span className="text-xs text-muted-foreground">(optional)</span>
+            </Label>
+            <Select id="applicationId"
               value={applicationId}
               onChange={(e) => handleApplicationChange(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="min-h-10"
             >
               <option value="">No application</option>
               {filteredApplications.map((a) => (
@@ -346,51 +330,19 @@ export function EventPage() {
                   {a.company.name} — {a.jobTitle}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
-          {/* Notes (Markdown) */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-left text-sm font-medium text-gray-300">
-                Notes
-              </label>
-              {!isNew && (
-                <button
-                  type="button"
-                  onClick={() => setIsNotesEditing(!isNotesEditing)}
-                  className="text-xs text-blue-400 hover:text-blue-300"
-                >
-                  {isNotesEditing ? 'Preview' : 'Edit'}
-                </button>
-              )}
-            </div>
-            {isNotesEditing || isNew ? (
-              <textarea
-                value={notesMd}
-                onChange={(e) => setNotesMd(e.target.value)}
-                rows={6}
-                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white text-left focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-                placeholder="Add notes (supports Markdown)..."
-              />
-            ) : (
-              <div className="prose prose-invert max-w-none text-left bg-gray-700 rounded-md p-3 min-h-[6rem]">
-                {notesMd ? (
-                  <ReactMarkdown>{notesMd}</ReactMarkdown>
-                ) : (
-                  <p className="text-gray-500 italic">No notes yet. Click "Edit" to add notes.</p>
-                )}
-              </div>
-            )}
-          </div>
+          <EventNotes value={notesMd} isNew={isNew} editing={isNotesEditing}
+            onChange={setNotesMd} onToggle={() => setIsNotesEditing(!isNotesEditing)} />
 
           {/* Association info for existing events */}
           {!isNew && event && (event.company || event.application) && (
-            <div className="flex flex-wrap gap-2 text-sm text-gray-400 pt-2 border-t border-gray-700">
+            <div className="flex flex-wrap gap-2 text-sm text-muted-foreground pt-2 border-t border-border">
               {event.company && (
                 <Link
                   to={`/companies/${event.company.id}`}
-                  className="text-blue-400 hover:underline"
+                  className="inline-flex min-h-10 min-w-0 items-center break-all text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   🏢 {event.company.name}
                 </Link>
@@ -398,7 +350,7 @@ export function EventPage() {
               {event.application && (
                 <Link
                   to={`/applications/${event.application.id}`}
-                  className="text-blue-400 hover:underline"
+                  className="inline-flex min-h-10 min-w-0 items-center break-all text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   📄 {event.application.jobTitle}
                 </Link>
@@ -408,35 +360,30 @@ export function EventPage() {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-8 pt-6 border-t border-border">
           <div>
             {!isNew && (
-              <button
+              <Button
                 onClick={handleDelete}
                 disabled={saving}
-                className="text-red-400 hover:text-red-300 text-sm"
+                variant="destructive" className="min-h-10"
               >
                 Delete Event
-              </button>
+              </Button>
             )}
           </div>
-          <div className="flex gap-3">
-            <Link
-              to="/calendar"
-              className="px-4 py-2 text-gray-300 hover:text-white transition-colors"
-            >
-              Cancel
-            </Link>
-            <button
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="min-h-10"><Link to="/calendar">Cancel</Link></Button>
+            <Button
               onClick={handleSave}
               disabled={saving}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white rounded-md transition-colors"
+              className="min-h-10"
             >
               {saving ? 'Saving...' : isNew ? 'Create Event' : 'Save Changes'}
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

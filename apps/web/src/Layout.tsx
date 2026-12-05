@@ -220,16 +220,16 @@ export function Layout() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-gray-100">
+    <div className="min-h-screen bg-background text-foreground">
       <nav className="bg-gray-800 border-b border-gray-700">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex h-14 items-center justify-between">
-            <div className="flex items-center gap-8">
-              <Link to="/" className="flex items-center gap-2 text-xl font-bold text-white">
+            <div className="flex min-w-0 flex-1 items-center gap-2 pr-2 sm:gap-8">
+              <Link to="/" className="flex shrink-0 items-center gap-2 text-xl font-bold text-white">
                 <img src="/cat.png" alt="WorkSearch" className="w-8 h-8" />
                 <span className="hidden sm:inline">WorkSearch</span>
               </Link>
-              <div className="flex gap-1">
+              <div className="flex min-w-0 gap-1 overflow-x-auto">
                 {NAV_ITEMS.map((item) => {
                   const isActive = item.path.startsWith('/analytics')
                     ? location.pathname.startsWith('/analytics')
@@ -240,7 +240,7 @@ export function Layout() {
                     <Link
                       key={item.path}
                       to={item.path}
-                      className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                      className={`inline-flex min-h-10 shrink-0 items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                         isActive
                           ? 'bg-gray-700 text-white'
                           : 'text-gray-300 hover:bg-gray-700 hover:text-white'
@@ -254,10 +254,10 @@ export function Layout() {
             </div>
             
             {/* Avatar Dropdown */}
-            <div className="relative" ref={dropdownRef}>
+            <div className="relative shrink-0" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className={`w-9 h-9 rounded-full ${avatarColor} flex items-center justify-center text-white font-bold text-sm hover:ring-2 hover:ring-offset-2 hover:ring-offset-gray-800 hover:ring-white transition-transform transition-colors active:scale-[0.96]`}
+                className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-bold text-sm hover:ring-2 hover:ring-offset-2 hover:ring-offset-gray-800 hover:ring-white transition-transform transition-colors active:scale-[0.96]`}
                 title={user.email}
               >
                 {avatarLetter}
@@ -368,7 +368,7 @@ export function Layout() {
           <div className="bg-gray-800 rounded-lg p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-bold text-white mb-4">Display Mode</h2>
             <p className="text-gray-400 text-sm mb-4">
-              Light mode support coming soon. Currently dark mode only.
+              Choose a theme for WorkSearch.
             </p>
             <div className="space-y-2">
               <button

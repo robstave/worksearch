@@ -1,42 +1,20 @@
 import { useAuth } from '../auth';
+import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 
 export function ProfilePage() {
   const { user } = useAuth();
-
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-white mb-6 text-left">Profile</h1>
-      <div className="bg-gray-800 rounded-lg p-6">
-        <div className="space-y-4">
-          <div>
-            <label className="block text-left text-sm font-medium text-gray-400 mb-1">
-              Email
-            </label>
-            <p className="text-white text-left">
-              {user?.email}
-            </p>
-          </div>
-          <div>
-            <label className="block text-left text-sm font-medium text-gray-400 mb-1">
-              Role
-            </label>
-            <p className="text-white text-left capitalize">
-              {user?.role}
-            </p>
-          </div>
-          <div>
-            <label className="block text-left text-sm font-medium text-gray-400 mb-1">
-              Timezone
-            </label>
-            <p className="text-white text-left">
-              {user?.timezone || 'Not set'}
-            </p>
-          </div>
-        </div>
-        <p className="text-gray-500 mt-6 text-sm text-left">
-          More profile options coming soon...
-        </p>
-      </div>
-    </div>
+    <section className="space-y-4">
+      <PageHeader title="Profile" />
+      <Card>
+        <dl className="space-y-4">
+          <div><dt className="text-sm text-muted-foreground">Email</dt><dd className="break-all">{user?.email}</dd></div>
+          <div><dt className="text-sm text-muted-foreground">Role</dt><dd className="capitalize">{user?.role}</dd></div>
+          <div><dt className="text-sm text-muted-foreground">Timezone</dt><dd>{user?.timezone || 'Not set'}</dd></div>
+        </dl>
+        <p className="mt-6 text-sm text-muted-foreground">More profile options coming soon...</p>
+      </Card>
+    </section>
   );
 }

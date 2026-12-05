@@ -1,18 +1,21 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { applicationsApi } from '../api';
-import { LoadingScreen } from '@/components/ui/spinner';
+import { AnalyticsFrame } from './analytics/AnalyticsFrame';
+import { EmptyState } from '@/components/ui/empty-state';
+import { useToast } from '@/components/ui/use-toast';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 
-// Green shades like GitHub
 const LEVEL_COLORS = [
-  'bg-gray-800 border-gray-700',  // 0
-  'bg-green-900 border-green-800', // 1
-  'bg-green-700 border-green-600', // 2
-  'bg-green-500 border-green-400', // 3
-  'bg-green-400 border-green-300', // 4+
+  'bg-muted border-border',
+  'bg-success/25 border-success/25',
+  'bg-success/50 border-success/50',
+  'bg-success/75 border-success/75',
+  'bg-success border-success',
 ];
 
 function getLevel(count: number): number {
@@ -30,6 +33,7 @@ interface DayData {
 }
 
 export function HeatmapPage() {
+  const toast = useToast();
   const navigate = useNavigate();
   const [data, setData] = useState<DayData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,13 +47,15 @@ export function HeatmapPage() {
         const res = await applicationsApi.getTimeline(365);
         setData(res.timeline);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load data');
+        const message = err instanceof Error ? err.message : 'Failed to load data';
+        setError(message);
+        toast(message, 'destructive');
       } finally {
         setLoading(false);
       }
     };
     loadData();
-  }, []);
+  }, [toast]);
 
   // Build weekly grid: 53 columns x 7 rows (Sun=0..Sat=6)
   const { weeks, monthLabels, totalApplications, maxCount } = useMemo(() => {
@@ -108,58 +114,13 @@ export function HeatmapPage() {
     return { weeks, monthLabels: labels, totalApplications: total, maxCount: max };
   }, [data]);
 
-  if (loading) {
-    return <LoadingScreen message="Loading heatmap data..." />;
-  }
-
-  if (error) {
-    return (
-      <div className="p-3 bg-red-900/50 border border-red-500 rounded text-red-400">
-        {error}
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Analytics</h1>
-        <p className="text-gray-400 mt-1">
-          Application activity over the past year
-        </p>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-1 mb-6">
-        <span
-          className="px-4 py-2 rounded-md text-sm font-medium bg-gray-700 text-white"
-        >
-          Heatmap
-        </span>
-        <Link
-          to="/analytics/timeline"
-          className="px-4 py-2 rounded-md text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
-        >
-          Timeline
-        </Link>
-        <Link
-          to="/analytics/sankey"
-          className="px-4 py-2 rounded-md text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
-        >
-          Flow
-        </Link>
-        <Link
-          to="/analytics/distribution"
-          className="px-4 py-2 rounded-md text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
-        >
-          Distribution
-        </Link>
-      </div>
-
-      <div className="bg-gray-800 rounded-lg p-6">
+    <AnalyticsFrame description="Application activity over the past year" loading={loading} error={error}>
+      {totalApplications === 0 ? <EmptyState title="No application activity in the past year." /> : (
+      <Card>
         {/* Summary */}
-        <div className="mb-4 text-sm text-gray-400">
-          <span className="text-white font-medium">{totalApplications}</span> application{totalApplications !== 1 ? 's' : ''} in the last year
+        <div className="mb-4 text-sm text-muted-foreground">
+          <span className="text-foreground font-medium">{totalApplications}</span> application{totalApplications !== 1 ? 's' : ''} in the last year
           {maxCount > 0 && (
             <span className="ml-2">(busiest day: {maxCount})</span>
           )}
@@ -176,8 +137,8 @@ export function HeatmapPage() {
                 return (
                   <div
                     key={`${m.label}-${m.weekIndex}`}
-                    className="text-xs text-gray-400"
-                    style={{ width: `${span * 15}px` }}
+                    className="text-xs text-muted-foreground"
+                    style={{ width: `${span * 43}px` }}
                   >
                     {span >= 2 ? m.label : ''}
                   </div>
@@ -190,7 +151,7 @@ export function HeatmapPage() {
               {/* Day-of-week labels */}
               <div className="flex flex-col gap-[3px] mr-1 pt-0">
                 {DAYS.map((label, i) => (
-                  <div key={i} className="h-[11px] text-[10px] text-gray-500 leading-[11px] w-7 text-right pr-1">
+                  <div key={i} className="h-10 text-xs text-muted-foreground leading-10 w-7 text-right pr-1">
                     {label}
                   </div>
                 ))}
@@ -203,14 +164,19 @@ export function HeatmapPage() {
                     {Array.from({ length: 7 }, (_, di) => {
                       const day = week[di] || null;
                       if (!day) {
-                        return <div key={di} className="w-[11px] h-[11px]" />;
+                        return <div key={di} className="size-10" />;
                       }
                       const level = getLevel(day.count);
                       const isToday = day.date === new Date().toISOString().split('T')[0];
                       return (
-                        <div
+                        <Button
                           key={di}
-                          className={`w-[11px] h-[11px] rounded-sm border cursor-pointer transition-colors transition-shadow ${LEVEL_COLORS[level]} ${isToday ? 'ring-1 ring-blue-400' : ''} hover:ring-1 hover:ring-white`}
+                          type="button"
+                          variant="ghost"
+                          aria-label={`${day.date}: ${day.count} applications`}
+                          aria-disabled={day.count === 0}
+                          tabIndex={day.count === 0 ? -1 : 0}
+                          className={`size-10 shrink-0 rounded-sm border p-0 hover:brightness-110 ${LEVEL_COLORS[level]} ${isToday ? 'ring-1 ring-ring' : ''}  hover:ring-1 hover:ring-ring`}
                           onClick={() => {
                             if (day.count > 0) {
                               navigate(`/applications/list?appliedDate=${day.date}`);
@@ -231,7 +197,7 @@ export function HeatmapPage() {
             </div>
 
             {/* Legend */}
-            <div className="flex items-center gap-2 mt-4 text-xs text-gray-400">
+            <div className="flex items-center gap-2 mt-4 text-xs text-muted-foreground">
               <span>Less</span>
               {LEVEL_COLORS.map((color, i) => (
                 <div
@@ -243,14 +209,15 @@ export function HeatmapPage() {
             </div>
           </div>
         </div>
-      </div>
+      </Card>
+      )}
 
       {/* Tooltip */}
       {hoveredDay && (
         <div
-          className="fixed z-50 bg-gray-900 text-white text-xs px-3 py-2 rounded shadow-lg border border-gray-600 pointer-events-none"
+          className="fixed z-50 w-64 max-w-[90vw] break-words bg-popover text-popover-foreground text-xs px-3 py-2 rounded shadow-lg border border-border pointer-events-none"
           style={{
-            left: `${tooltipPos.x}px`,
+            left: `${Math.min(Math.max(132, tooltipPos.x), window.innerWidth - 132)}px`,
             top: `${tooltipPos.y - 8}px`,
             transform: 'translate(-50%, -100%)',
           }}
@@ -265,17 +232,17 @@ export function HeatmapPage() {
             })}
           </div>
           {hoveredDay.companies.length > 0 && (
-            <div className="mt-1 text-gray-300">
+            <div className="mt-1 text-popover-foreground">
               {hoveredDay.companies.slice(0, 5).map((c, i) => (
                 <div key={i}>• {c}</div>
               ))}
               {hoveredDay.companies.length > 5 && (
-                <div className="text-gray-500">+{hoveredDay.companies.length - 5} more</div>
+                <div className="text-muted-foreground">+{hoveredDay.companies.length - 5} more</div>
               )}
             </div>
           )}
         </div>
       )}
-    </div>
+    </AnalyticsFrame>
   );
 }

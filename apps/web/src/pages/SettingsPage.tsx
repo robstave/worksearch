@@ -3,6 +3,12 @@ import { useAuth } from '../auth';
 import { authApi } from '../api';
 import { Button } from '../components/ui/button';
 
+import { useToast } from '@/components/ui/use-toast';
+import { Card } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
+
 const COMMON_TIMEZONES = [
   { value: 'America/New_York', label: 'Eastern Time (ET)' },
   { value: 'America/Chicago', label: 'Central Time (CT)' },
@@ -49,21 +55,16 @@ export function SettingsPage() {
   const { user, setUser } = useAuth();
   const [timezone, setTimezone] = useState(user?.timezone || 'America/New_York');
   const [saving, setSaving] = useState(false);
-  const [success, setSuccess] = useState('');
-  const [error, setError] = useState('');
+  const toast = useToast();
 
   const handleSave = async () => {
     setSaving(true);
-    setError('');
-    setSuccess('');
-
     try {
       const updatedUser = await authApi.updateProfile({ timezone });
       setUser(updatedUser);
-      setSuccess('Settings saved successfully');
-      setTimeout(() => setSuccess(''), 3000);
+      toast('Settings saved successfully', 'success');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save settings');
+      toast(err instanceof Error ? err.message : 'Failed to save settings', 'destructive');
     } finally {
       setSaving(false);
     }
@@ -73,44 +74,27 @@ export function SettingsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-white mb-6 text-left">Settings</h1>
-
-      {success && (
-        <div className="mb-4 p-3 bg-green-900/50 border border-green-500 rounded text-green-400">
-          {success}
-        </div>
-      )}
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded text-red-400">
-          {error}
-          <button onClick={() => setError('')} className="ml-2 underline">
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      <div className="bg-gray-800 rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-white mb-4 text-left">Timezone</h2>
+      <PageHeader title="Settings" className="mb-4" />
+      <Card>
+        <h2 className="text-lg font-semibold text-foreground mb-4 text-left">Timezone</h2>
         <div className="space-y-4">
           <div>
-            <label className="block text-left text-sm font-medium text-gray-300 mb-2">
+            <Label htmlFor="timezone" className="mb-2">
               Select your timezone
-            </label>
-            <select
+            </Label>
+            <Select id="timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {COMMON_TIMEZONES.map((tz) => (
                 <option key={tz.value} value={tz.value}>
                   {tz.label}
                 </option>
               ))}
-            </select>
-            <p className="mt-2 text-sm text-gray-400 text-left">
+            </Select>
+            <p className="mt-2 text-sm text-muted-foreground text-left">
               Current time in {timezone}:{' '}
-              <span className="text-white">
+              <span className="text-foreground">
                 {new Date().toLocaleString('en-US', { timeZone: timezone })}
               </span>
             </p>
@@ -120,16 +104,16 @@ export function SettingsPage() {
             <Button
               onClick={handleSave}
               disabled={saving || !hasChanges}
-              className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:cursor-not-allowed"
+              className="min-h-10"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </Button>
             {hasChanges && (
-              <span className="text-sm text-yellow-400">You have unsaved changes</span>
+              <span className="text-sm text-warning">You have unsaved changes</span>
             )}
           </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

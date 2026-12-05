@@ -4,24 +4,17 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { companiesApi, applicationsApi } from '../api';
 import type { CompanyDetail, CompanyVisit } from '../api';
-import { LoadingScreen } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
-import { formatApplicationDate } from '@/lib/applicationDate';
-
-const FireIcon = ({ active }: { active: boolean }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 20 20"
-    fill="currentColor"
-    className={`w-5 h-5 transition-colors ${active ? 'text-orange-500' : 'text-gray-600 hover:text-orange-400'}`}
-  >
-    <path
-      fillRule="evenodd"
-      d="M13.5 4.938a7 7 0 11-9.006 1.737c.202-.257.59-.218.793.039.278.352.594.672.943.954.332.269.786-.049.786-.49V6.5a.75.75 0 011.5 0v.667c0 .441.454.759.786.49.349-.282.665-.602.943-.954.203-.257.59-.296.793-.039A7.001 7.001 0 0113.5 4.938zM10 15a3 3 0 100-6 3 3 0 000 6z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/use-toast';
+import { Applications } from './CompanyPage/Applications';
+import { Visits } from './CompanyPage/Visits';
 
 export function CompanyPage() {
   const { requestConfirmation, confirmationDialog } = useConfirmDialog();
@@ -33,7 +26,7 @@ export function CompanyPage() {
   const [visits, setVisits] = useState<CompanyVisit[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const toast = useToast();
 
   // Form state
   const [name, setName] = useState('');
@@ -43,13 +36,6 @@ export function CompanyPage() {
   const [revisit, setRevisit] = useState(false);
   const [isNotesEditing, setIsNotesEditing] = useState(false);
   const [showMoreActions, setShowMoreActions] = useState(false);
-  const [visitHistoryCollapsed, setVisitHistoryCollapsed] = useState(false);
-
-  // Visit modal state
-  const [showVisitModal, setShowVisitModal] = useState(false);
-  const [visitNote, setVisitNote] = useState('');
-  const [visitStatus, setVisitStatus] = useState('');
-
   useEffect(() => {
     const loadData = async () => {
       if (!id || isNew) {
@@ -70,19 +56,18 @@ export function CompanyPage() {
         setStar(companyData.star);
         setRevisit(companyData.revisit);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load company');
+        toast(err instanceof Error ? err.message : 'Failed to load company', 'destructive');
       } finally {
         setLoading(false);
       }
     };
     loadData();
-  }, [id, isNew]);
+  }, [id, isNew, toast]);
 
   const saveCompany = async (): Promise<{ id: string; name: string } | null> => {
     if (!name.trim()) return null;
 
     setSaving(true);
-    setError('');
     try {
       let websiteUrl = website.trim();
       if (websiteUrl && !websiteUrl.startsWith('http://') && !websiteUrl.startsWith('https://')) {
@@ -97,6 +82,7 @@ export function CompanyPage() {
           star,
           revisit,
         });
+        toast('Company saved', 'success');
         setIsNotesEditing(false);
         return { id: newCompany.id, name: newCompany.name };
       } else if (id) {
@@ -108,12 +94,13 @@ export function CompanyPage() {
           revisit,
         });
         setCompany(prev => prev ? { ...prev, ...updated } : null);
+        toast('Company saved', 'success');
         setIsNotesEditing(false);
         return { id: updated.id, name: updated.name };
       }
       return null;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save company');
+      toast(err instanceof Error ? err.message : 'Failed to save company', 'destructive');
       return null;
     } finally {
       setSaving(false);
@@ -134,23 +121,6 @@ export function CompanyPage() {
     }
   };
 
-  const handleLogVisit = async () => {
-    if (!id || isNew) return;
-
-    try {
-      const visit = await companiesApi.createVisit(id, {
-        note: visitNote.trim() || undefined,
-        status: visitStatus || undefined,
-      });
-      setVisits(prev => [visit, ...prev]);
-      setShowVisitModal(false);
-      setVisitNote('');
-      setVisitStatus('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to log visit');
-    }
-  };
-
   const handleDelete = async () => {
     if (!id || isNew) return;
     if (!await requestConfirmation({
@@ -160,353 +130,69 @@ export function CompanyPage() {
 
     try {
       await companiesApi.delete(id);
+      toast('Company deleted', 'success');
       navigate('/companies');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete company');
+      toast(err instanceof Error ? err.message : 'Failed to delete company', 'destructive');
     }
   };
 
-  if (loading) {
-    return <LoadingScreen message={isNew ? 'Creating company...' : 'Loading company...'} />;
+  async function toggleHot(app: CompanyDetail['applications'][number]) {
+    if (!company) return;
+    try {
+      await applicationsApi.update(app.id, { hot: !app.hot });
+      setCompany(await companiesApi.get(company.id));
+      toast('Application updated', 'success');
+    } catch (err) { toast(err instanceof Error ? err.message : 'Failed to update application', 'destructive'); }
   }
 
-  if (!isNew && !company) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-gray-400 mb-4">Company not found</p>
-        <Button onClick={() => navigate('/companies')}>Back to Companies</Button>
-      </div>
-    );
-  }
+  if (loading) return <div role="status" aria-label="Loading company"><Skeleton className="h-64" /></div>;
+  if (!isNew && !company) return <EmptyState title="Company not found">
+    <Button asChild variant="link" className="min-h-10"><Link to="/companies">Back to Companies</Link></Button>
+  </EmptyState>;
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="mx-auto max-w-4xl space-y-5">
       {confirmationDialog}
-      {/* Header */}
-      <div className="mb-6">
-        <Link to="/companies" className="text-blue-400 hover:underline mb-2 inline-block">
-          ← Back to Companies
-        </Link>
-        <h1 className="text-3xl font-bold text-white">{isNew ? 'Add Company' : 'Company Details'}</h1>
-      </div>
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded text-red-400">
-          {error}
-          <button onClick={() => setError('')} className="ml-2 underline">
-            Dismiss
-          </button>
+      <Button asChild variant="link" className="min-h-10 px-0"><Link to="/companies">← Back to Companies</Link></Button>
+      <PageHeader title={isNew ? 'Add Company' : 'Company Details'} />
+      <Card className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><Label htmlFor="company-name">Company Name</Label><Input id="company-name" value={name} onChange={e => setName(e.target.value)} /></div>
+          <div><Label htmlFor="company-website">Website</Label><Input id="company-website" value={website} onChange={e => setWebsite(e.target.value)} placeholder="www.example.com" /></div>
         </div>
-      )}
-
-      <div className="space-y-6">
-        {/* Basic Info Card */}
-        <div className="bg-gray-800 rounded-lg p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="block text-left text-sm font-medium text-gray-300 mb-1">Company Name</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-left text-sm font-medium text-gray-300 mb-1">Website</label>
-              <input
-                type="text"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="www.example.com"
-              />
-            </div>
-          </div>
-
-          {/* Flags */}
-          <div className="flex gap-6 mb-4">
-            <label className="flex items-center gap-2 text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={star}
-                onChange={(e) => setStar(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500"
-              />
-              <span className="flex items-center gap-1">
-                ⭐ Star this company
-                <span className="text-xs text-gray-500" title="Mark companies you like">ⓘ</span>
-              </span>
-            </label>
-            <label className="flex items-center gap-2 text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={revisit}
-                onChange={(e) => setRevisit(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-red-600 focus:ring-red-500"
-              />
-              <span className="flex items-center gap-1">
-                🚩 Flag to revisit
-                <span className="text-xs text-gray-500" title="Companies to check back on later">ⓘ</span>
-              </span>
-            </label>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Button
-                onClick={handleSave}
-                disabled={saving}
-                className="bg-gray-700 hover:bg-gray-600"
-              >
-                {saving ? 'Saving...' : 'Save'}
-              </Button>
-              <Button
-                onClick={handleSaveAndAddApplication}
-                disabled={saving}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Save & Add Application
-              </Button>
-            </div>
-            {!isNew && (
-              <div className="relative">
-                <Button
-                  onClick={() => setShowMoreActions((prev) => !prev)}
-                  className="bg-gray-700 hover:bg-gray-600 px-3"
-                  aria-label="More actions"
-                >
-                  ⋯
-                </Button>
-                {showMoreActions && (
-                  <div className="absolute right-0 mt-2 w-44 rounded-md border border-gray-600 bg-gray-800 shadow-lg z-10 overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowMoreActions(false);
-                        navigate('/events/new', { state: { companyId: company?.id, companyName: company?.name } });
-                      }}
-                      className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-gray-700"
-                    >
-                      📅 Add Event
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowMoreActions(false);
-                        void handleDelete();
-                      }}
-                      className="w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-gray-700"
-                    >
-                      Delete Company
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center gap-x-6">
+          <Label className="flex min-h-10 cursor-pointer items-center gap-2" title="Mark companies you like">
+            <Input type="checkbox" checked={star} onChange={e => setStar(e.target.checked)} className="size-4 p-0 accent-primary" /> ⭐ Star this company
+          </Label>
+          <Label className="flex min-h-10 cursor-pointer items-center gap-2" title="Companies to check back on later">
+            <Input type="checkbox" checked={revisit} onChange={e => setRevisit(e.target.checked)} className="size-4 p-0 accent-primary" /> 🚩 Flag to revisit
+          </Label>
         </div>
-
-        {/* Notes Card */}
-        <div className="bg-gray-800 rounded-lg p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-white">Notes</h2>
-            <button
-              onClick={() => setIsNotesEditing((prev) => !prev)}
-              className="text-sm text-blue-400 hover:underline"
-            >
-              {isNotesEditing ? 'Preview' : 'Edit'}
-            </button>
-          </div>
-          {isNotesEditing ? (
-            <textarea
-              value={notesMd}
-              onChange={(e) => setNotesMd(e.target.value)}
-              rows={10}
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Add notes about this company (Markdown supported)..."
-            />
-          ) : (
-            <div className="prose prose-invert max-w-none text-left">
-              {notesMd ? (
-                <ReactMarkdown>{notesMd}</ReactMarkdown>
-              ) : (
-                <p className="text-gray-500 italic">No notes yet. Click "Edit" to add notes.</p>
-              )}
-            </div>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" className="min-h-10" onClick={handleSave} disabled={saving || !name.trim()}>{saving ? 'Saving...' : 'Save'}</Button>
+          <Button className="min-h-10" onClick={handleSaveAndAddApplication} disabled={saving || !name.trim()}>Save &amp; Add Application</Button>
+          {!isNew && <div className="relative ml-auto">
+            <Button variant="outline" size="icon" className="size-10" aria-expanded={showMoreActions} aria-label="More actions" onClick={() => setShowMoreActions(!showMoreActions)}>⋯</Button>
+            {showMoreActions && <div className="absolute right-0 z-10 mt-1 w-44 rounded-md border bg-popover p-1 text-popover-foreground shadow-lg">
+              <Button variant="ghost" className="min-h-10 w-full justify-start" onClick={() => { setShowMoreActions(false); navigate('/events/new', { state: { companyId: company?.id, companyName: company?.name } }); }}>Add Event</Button>
+              <Button variant="destructive" className="min-h-10 w-full justify-start" onClick={() => { setShowMoreActions(false); void handleDelete(); }}>Delete Company</Button>
+            </div>}
+          </div>}
         </div>
-
-        {/* Applications Card */}
-        {!isNew && company && (
-          <div className="bg-gray-800 rounded-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-white">
-                Applications ({company.applications.length})
-              </h2>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => navigate('/events/new', { state: { companyId: company.id, companyName: company.name } })}
-                  className="bg-purple-600 hover:bg-purple-700"
-                >
-                  📅 Add Event
-                </Button>
-                <Button
-                  onClick={() => navigate('/applications/new', { state: { companyId: company.id, companyName: company.name } })}
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  + New Application
-                </Button>
-              </div>
-            </div>
-            {company.applications.length === 0 ? (
-              <p className="text-gray-500 italic text-left">No applications yet.</p>
-            ) : (
-              <div className="space-y-2">
-              {company.applications.map((app) => (
-                <div
-                  key={app.id}
-                  className="flex items-center gap-2 p-3 bg-gray-700 rounded hover:bg-gray-650 transition-colors"
-                >
-                  <button
-                    onClick={async (e) => {
-                      e.preventDefault();
-                      try {
-                        await applicationsApi.update(app.id, { hot: !app.hot });
-                        // Refresh company data
-                        const updated = await companiesApi.get(company.id);
-                        setCompany(updated);
-                      } catch (err) {
-                        console.error('Failed to toggle hot:', err);
-                      }
-                    }}
-                    className="p-1 rounded hover:bg-gray-600 transition-colors shrink-0"
-                    title={app.hot ? `Hot since ${app.hotDate ? new Date(app.hotDate).toLocaleDateString() : 'unknown'}` : 'Mark as hot'}
-                  >
-                    <FireIcon active={app.hot} />
-                  </button>
-                  <Link
-                    to={`/applications/${app.id}`}
-                    className="flex-1 flex items-center justify-between"
-                  >
-                    <div className="text-left">
-                      <span className="text-white font-medium">{app.jobTitle}</span>
-                      {app.appliedAt && (
-                        <span className="text-xs text-gray-400 ml-3">
-                          Applied: {formatApplicationDate(app.appliedAt)}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs px-2 py-1 rounded bg-gray-600 text-gray-300">
-                      {app.currentState}
-                    </span>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          )}
-          </div>
-        )}
-
-        {/* Visit History Card */}
-        {!isNew && (
-          <div className="bg-gray-800 rounded-lg p-6">
-          <div className="flex items-center justify-between mb-4">
-            <button
-              type="button"
-              onClick={() => setVisitHistoryCollapsed((prev) => !prev)}
-              className="text-xl font-semibold text-white flex items-center gap-2"
-            >
-              <span>{visitHistoryCollapsed ? '▶' : '▼'}</span>
-              Visit History
-            </button>
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={() => setShowVisitModal(true)}
-                className="bg-purple-600 hover:bg-purple-700"
-              >
-                Log Visit
-              </Button>
-            </div>
-          </div>
-          {!visitHistoryCollapsed && (visits.length === 0 ? (
-            <p className="text-gray-500 italic">No visits logged yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {visits.map((visit) => (
-                <div key={visit.id} className="p-3 bg-gray-700 rounded">
-                  <div className="text-left">
-                    <span className="text-sm text-gray-400 block mb-1">
-                      {new Date(visit.visitedAt).toLocaleString()}
-                    </span>
-                    {visit.status && (
-                      <span className="text-white text-sm block mb-1">
-                        {visit.status}
-                      </span>
-                    )}
-                    {visit.note && (
-                      <p className="text-white text-sm">{visit.note}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ))}
-          </div>
-        )}
-      </div>
-
-      {/* Visit Modal */}
-      {showVisitModal && !isNew && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-          onClick={() => setShowVisitModal(false)}
-        >
-          <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-bold text-white mb-4">Log Visit</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-left text-sm font-medium text-gray-300 mb-1">Status (optional)</label>
-                <select
-                  value={visitStatus}
-                  onChange={(e) => setVisitStatus(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select status...</option>
-                  <option value="no new jobs">No new jobs</option>
-                  <option value="new jobs found">New jobs found</option>
-                  <option value="no interest">No interest</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-left text-sm font-medium text-gray-300 mb-1">Note (optional)</label>
-                <textarea
-                  value={visitNote}
-                  onChange={(e) => setVisitNote(e.target.value)}
-                  rows={3}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white text-left focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Add a note about this visit..."
-                />
-              </div>
-              <div className="flex gap-3 justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowVisitModal(false)}
-                  className="px-4 py-2 text-gray-300 hover:text-white transition-colors"
-                >
-                  Cancel
-                </button>
-                <Button
-                  onClick={handleLogVisit}
-                  className="bg-purple-600 hover:bg-purple-700"
-                >
-                  Log Visit
-                </Button>
-              </div>
-            </div>
-          </div>
+      </Card>
+      <Card className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold">Notes</h2>
+          <Button variant="ghost" className="min-h-10" onClick={() => setIsNotesEditing(!isNotesEditing)}>{isNotesEditing ? 'Preview' : 'Edit'}</Button>
         </div>
-      )}
+        {isNotesEditing ? <Textarea aria-label="Company notes" value={notesMd} onChange={e => setNotesMd(e.target.value)} rows={10} className="font-mono"
+          placeholder="Add notes about this company (Markdown supported)..." /> :
+          notesMd ? <div className="prose dark:prose-invert max-w-none overflow-x-auto break-words"><ReactMarkdown>{notesMd}</ReactMarkdown></div> :
+          <p className="text-sm text-muted-foreground">No notes yet. Click “Edit” to add notes.</p>}
+      </Card>
+      {!isNew && company && <Applications company={company} toggleHot={toggleHot} />}
+      {!isNew && id && <Visits id={id} visits={visits} onAdd={visit => setVisits(prev => [visit, ...prev])} />}
     </div>
   );
 }

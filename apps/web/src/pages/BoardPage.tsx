@@ -2,22 +2,17 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { applicationsApi } from '../api';
 import type { Application, AppState } from '../api';
-import { LoadingScreen } from '@/components/ui/spinner';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
+import { useToast } from '@/components/ui/use-toast';
+import { STATE_CLASSES, STATE_LABELS } from '@/lib/stateColors';
 
-const COLUMNS: { state: AppState; label: string; color: string }[] = [
-  { state: 'INTERESTED', label: 'Interested', color: 'bg-blue-500' },
-  { state: 'APPLIED', label: 'Applied', color: 'bg-yellow-500' },
-  { state: 'SCREENING', label: 'Screening', color: 'bg-purple-500' },
-  { state: 'INTERVIEW', label: 'Interview', color: 'bg-green-500' },
-  { state: 'INTERVIEW_2', label: 'Interview 2', color: 'bg-green-600' },
-  { state: 'INTERVIEW_3', label: 'Interview 3', color: 'bg-green-700' },
-  { state: 'OFFER', label: 'Offer', color: 'bg-emerald-500' },
-  { state: 'ACCEPTED', label: 'Accepted', color: 'bg-teal-500' },
-  { state: 'DECLINED', label: 'Declined', color: 'bg-orange-500' },
-  { state: 'REJECTED', label: 'Rejected', color: 'bg-red-500' },
-  { state: 'GHOSTED', label: 'Ghosted', color: 'bg-gray-500' },
-  { state: 'TRASH', label: 'Trash', color: 'bg-gray-700' },
-];
+const COLUMNS = Object.keys(STATE_CLASSES) as AppState[];
 
 function formatTimeAgo(dateStr: string | null): string {
   if (!dateStr) return '';
@@ -47,26 +42,29 @@ function ApplicationCard({ app, onDragStart, onClick, onQuickMove }: Application
   };
 
   return (
-    <div
+    <Card
       draggable
       onDragStart={() => onDragStart(app)}
       onClick={onClick}
-      className="bg-gray-700 rounded-lg p-2 cursor-pointer hover:bg-gray-600 transition-colors border border-gray-600 hover:border-gray-500"
+      className="cursor-pointer p-2 transition-colors hover:border-ring sm:p-2"
     >
-      <div className="font-medium text-white text-sm truncate">{app.company.name}</div>
-      <div className="text-xs text-gray-300 truncate">{app.jobTitle}</div>
+      <Button variant="ghost" onClick={event => { event.stopPropagation(); onClick(); }}
+        className="h-auto min-h-10 w-full flex-col items-start gap-0 whitespace-normal px-1 text-left">
+        <span className="w-full truncate font-medium">{app.company.name}</span>
+        <span className="w-full truncate text-xs text-muted-foreground">{app.jobTitle}</span>
+      </Button>
       <div className="flex items-center justify-between mt-1.5">
         <div className="flex gap-1 flex-wrap">
           {app.tags.slice(0, 2).map((tag) => (
-            <span
+            <Badge
               key={tag}
-              className="text-xs bg-gray-600 text-gray-300 px-1 py-0.5 rounded"
+              className="max-w-24 truncate px-1 py-0.5"
             >
               {tag}
-            </span>
+            </Badge>
           ))}
         </div>
-        <span className="text-xs text-gray-400">
+        <span className="text-xs text-muted-foreground">
           {formatTimeAgo(app.lastTransitionAt || app.updatedAt)}
         </span>
       </div>
@@ -74,30 +72,30 @@ function ApplicationCard({ app, onDragStart, onClick, onQuickMove }: Application
       {(app.currentState === 'INTERESTED' || app.currentState === 'APPLIED') && (
         <div className="flex gap-1 mt-1.5 justify-end">
           {app.currentState === 'INTERESTED' && (
-            <button
+            <Button variant="ghost" size="icon"
               onClick={(e) => handleQuickMove(e, 'TRASH')}
-              className="p-1 text-gray-500 hover:text-white hover:bg-gray-700 rounded transition-colors"
+              className="size-10"
               title="Move to Trash"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
-            </button>
+            </Button>
           )}
           {app.currentState === 'APPLIED' && (
-            <button
+            <Button variant="ghost" size="icon"
               onClick={(e) => handleQuickMove(e, 'REJECTED')}
-              className="p-1 text-gray-500 hover:text-white hover:bg-red-500 rounded transition-colors"
+              className="size-10"
               title="Move to Rejected"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
-            </button>
+            </Button>
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -106,7 +104,7 @@ interface ColumnProps {
   color: string;
   apps: Application[];
   draggingApp: Application | null;
-  onDrop: (toState: AppState) => void;
+  onDrop: () => void;
   onDragStart: (app: Application) => void;
   onCardClick: (app: Application) => void;
   onQuickMove: (app: Application, toState: AppState) => void;
@@ -130,8 +128,8 @@ function Column({
 }: ColumnProps) {
   return (
     <div
-      className={`flex-shrink-0 w-52 bg-gray-800 rounded-lg flex flex-col max-h-full ${
-        isDragOver ? 'ring-2 ring-blue-500' : ''
+      className={`w-full rounded-lg border bg-surface flex flex-col max-h-full ${
+        isDragOver ? 'ring-2 ring-ring' : ''
       }`}
       onDragOver={(e) => {
         e.preventDefault();
@@ -142,20 +140,18 @@ function Column({
         e.preventDefault();
         onDragLeave();
         if (draggingApp) {
-          onDrop(draggingApp.currentState);
+          onDrop();
         }
       }}
     >
-      <div className="p-2 border-b border-gray-700 flex items-center gap-2">
+      <div className="p-2 border-b border-border flex items-center gap-2">
         <div className={`w-2.5 h-2.5 rounded-full ${color}`} />
-        <span className="font-medium text-white text-sm">{label}</span>
-        <span className="ml-auto text-xs text-gray-400">{apps.length}</span>
+        <span className="font-medium text-foreground text-sm">{label}</span>
+        <span className="ml-auto text-xs text-muted-foreground">{apps.length}</span>
       </div>
       <div className="p-1.5 flex-1 overflow-y-auto space-y-1.5">
         {apps.length === 0 ? (
-          <div className="text-center text-gray-500 text-sm py-4">
-            No applications
-          </div>
+          <EmptyState title="No applications" className="p-3 [&_h2]:text-sm [&_h2]:font-normal" />
         ) : (
           apps.map((app) => (
             <ApplicationCard
@@ -178,7 +174,8 @@ export function BoardPage() {
   const [columnTotals, setColumnTotals] = useState<Record<AppState, number> | null>(null);
   const [columnHasMore, setColumnHasMore] = useState<Record<AppState, boolean> | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const toast = useToast();
+  const { confirmationDialog, requestConfirmation } = useConfirmDialog();
   const [dragging, setDragging] = useState<Application | null>(null);
   const [dragOverState, setDragOverState] = useState<AppState | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -227,45 +224,55 @@ export function BoardPage() {
     }
   }, []);
 
-  const loadData = async () => {
-    try {
-      const res = await applicationsApi.getBoardData({ limitPerState: 25 });
-      const merged = COLUMNS.flatMap((col) => res.columns[col.state]?.items ?? []);
-      const totals = COLUMNS.reduce(
-        (acc, col) => {
-          acc[col.state] = res.columns[col.state]?.total ?? 0;
-          return acc;
-        },
-        {} as Record<AppState, number>
-      );
-      const hasMore = COLUMNS.reduce(
-        (acc, col) => {
-          acc[col.state] = res.columns[col.state]?.hasMore ?? false;
-          return acc;
-        },
-        {} as Record<AppState, boolean>
-      );
-
-      setApplications(merged);
-      setColumnTotals(totals);
-      setColumnHasMore(hasMore);
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+    const loadData = async () => {
+      try {
+        const res = await applicationsApi.getBoardData({ limitPerState: 25 });
+        const merged = COLUMNS.flatMap((col) => res.columns[col]?.items ?? []);
+        const totals = COLUMNS.reduce(
+          (acc, col) => {
+            acc[col] = res.columns[col]?.total ?? 0;
+            return acc;
+          },
+          {} as Record<AppState, number>
+        );
+        const hasMore = COLUMNS.reduce(
+          (acc, col) => {
+            acc[col] = res.columns[col]?.hasMore ?? false;
+            return acc;
+          },
+          {} as Record<AppState, boolean>
+        );
+
+        if (!active) return;
+        setApplications(merged);
+        setColumnTotals(totals);
+        setColumnHasMore(hasMore);
+      } catch (err) {
+        if (active) toast(err instanceof Error ? err.message : 'Failed to load data', 'destructive');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void loadData();
+    return () => { active = false; };
+  }, [toast]);
+
+  useEffect(() => stopAutoScroll, [stopAutoScroll]);
 
   const handleDrop = async (app: Application, toState: AppState) => {
     if (app.currentState === toState) return;
 
-    // Optimistic update
-    const prevApps = [...applications];
+    if (toState === 'TRASH') {
+      const accepted = await requestConfirmation({
+        title: 'Move application to Trash?',
+        description: `Move ${app.jobTitle} at ${app.company.name} to Trash.`,
+        confirmLabel: 'Move to Trash',
+      });
+      if (!accepted) return;
+    }
+    // Optimistically update this card while the move is pending.
     setApplications((apps) =>
       apps.map((a) => (a.id === app.id ? { ...a, currentState: toState } : a))
     );
@@ -273,75 +280,68 @@ export function BoardPage() {
 
     try {
       await applicationsApi.move(app.id, toState);
+      toast(`Moved application to ${STATE_LABELS[toState]}.`, 'success');
     } catch (err) {
       // Revert on error
-      setApplications(prevApps);
-      setError(err instanceof Error ? err.message : 'Failed to move application');
+      setApplications(apps => apps.map(item => item.id === app.id && item.currentState === toState ? { ...item, currentState: app.currentState } : item));
+      toast(err instanceof Error ? err.message : 'Failed to move application', 'destructive');
     }
   };
 
   if (loading) {
-    return <LoadingScreen message="Loading board..." />;
+    return <div role="status" className="space-y-4">
+      <span className="sr-only">Loading board</span>
+      <Skeleton className="h-10 w-52" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[0, 1, 2, 3].map(key => <Skeleton key={key} className="h-52" />)}
+      </div>
+    </div>;
   }
 
   const appsByState = COLUMNS.reduce(
     (acc, col) => {
-      acc[col.state] = applications.filter((a) => a.currentState === col.state);
+      acc[col] = applications.filter((a) => a.currentState === col);
       return acc;
     },
     {} as Record<AppState, Application[]>
   );
 
   return (
-    <div className="h-[calc(100vh-8rem)]">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold text-white">Applications Board</h1>
-        <button
-          onClick={() => navigate('/applications/new')}
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors"
-        >
-          + Add Application
-        </button>
-      </div>
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded text-red-400">
-          {error}
-          <button onClick={() => setError('')} className="ml-2 underline">
-            Dismiss
-          </button>
-        </div>
-      )}
+    <div className="flex h-[calc(100dvh-8rem)] min-h-80 min-w-0 flex-col">
+      {confirmationDialog}
+      <PageHeader title="Applications Board" className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Button className="min-h-10" onClick={() => navigate('/applications/new')}>+ Add Application</Button>
+      </PageHeader>
 
       <div 
         ref={scrollContainerRef}
-        className="flex gap-3 overflow-x-auto pb-4 h-full scroll-smooth"
+        className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto pb-4"
         onDragOver={handleDragOver}
-        onDragEnd={stopAutoScroll}
+        onDragEnd={() => { stopAutoScroll(); setDragOverState(null); setDragging(null); }}
         onDrop={stopAutoScroll}
       >
         {COLUMNS.map((col) => (
-          <div key={col.state} className="flex-shrink-0 w-52">
+          <div key={col} className="flex w-60 max-w-full shrink-0 flex-col">
             <Column
-              label={col.label}
-              color={col.color}
-              apps={appsByState[col.state]}
+              label={STATE_LABELS[col]}
+              color={STATE_CLASSES[col]}
+              apps={appsByState[col]}
               draggingApp={dragging}
               onDragStart={setDragging}
               onDrop={() => {
                 if (dragging) {
-                  handleDrop(dragging, col.state);
+                  handleDrop(dragging, col);
                 }
               }}
               onCardClick={(app) => navigate(`/applications/${app.id}`)}
               onQuickMove={handleDrop}
-              isDragOver={dragOverState === col.state}
-              onDragOver={() => setDragOverState(col.state)}
+              isDragOver={dragOverState === col}
+              onDragOver={() => setDragOverState(col)}
               onDragLeave={() => setDragOverState(null)}
             />
-            {columnHasMore?.[col.state] && (
-              <div className="mt-1.5 text-xs text-gray-400 text-center">
-                Showing 25 of {columnTotals?.[col.state] ?? 25}
+            {columnHasMore?.[col] && (
+              <div className="mt-1.5 text-xs text-muted-foreground text-center">
+                Showing 25 of {columnTotals?.[col] ?? 25}
               </div>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -6,6 +7,7 @@ import type { JobBoard } from '../api';
 import { LoadingScreen } from '@/components/ui/spinner';
 
 export function JobBoardPage() {
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isNew = id === 'new';
@@ -75,7 +77,10 @@ export function JobBoardPage() {
 
   const handleDelete = async () => {
     if (!id || isNew) return;
-    if (!confirm('Delete this job board? This cannot be undone.')) return;
+    if (!await requestConfirmation({
+      title: 'Delete this job board?',
+      description: 'This cannot be undone.',
+    })) return;
 
     setSaving(true);
     try {
@@ -93,6 +98,7 @@ export function JobBoardPage() {
 
   return (
     <div>
+      {confirmationDialog}
       {/* Breadcrumb */}
       <div className="mb-6">
         <Link to="/job-boards" className="text-blue-400 hover:underline text-sm">

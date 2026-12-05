@@ -1,3 +1,21 @@
+import type { AppState } from '../api';
+
+export const STATE_CLASSES: Record<AppState, string> = {
+  INTERESTED: 'bg-info text-info-foreground',
+  APPLIED: 'bg-warning text-warning-foreground',
+  SCREENING: 'bg-primary text-primary-foreground',
+  INTERVIEW: 'bg-info text-info-foreground',
+  INTERVIEW_2: 'bg-info text-info-foreground',
+  INTERVIEW_3: 'bg-info text-info-foreground',
+  OFFER: 'bg-success text-success-foreground',
+  ACCEPTED: 'bg-success text-success-foreground',
+  DECLINED: 'bg-warning text-warning-foreground',
+  REJECTED: 'bg-destructive text-destructive-foreground',
+  GHOSTED: 'bg-secondary text-secondary-foreground',
+  TRASH: 'bg-muted text-muted-foreground',
+};
+
+// Plotly requires literal colors, including for translucent Sankey links.
 /**
  * Shared application state colors, labels, and helpers.
  * Used by Sankey, Swimlane, and other analytics pages.

@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './auth';
-import { ThemeProvider } from './theme';
+import { AuthProvider } from './AuthProvider';
+import { ThemeProvider } from './ThemeProvider';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './Layout';
 import { LoginPage } from './pages/LoginPage';
@@ -24,7 +24,6 @@ import { EventPage } from './pages/EventPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ProfilePage } from './pages/ProfilePage';
-import './App.css';
 
 function App() {
   return (

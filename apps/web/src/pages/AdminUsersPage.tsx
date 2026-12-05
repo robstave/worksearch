@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../api';
 import type { AdminUser } from '../api';
@@ -32,6 +33,7 @@ const XCircleIcon = () => (
 type ModalType = 'add' | 'edit' | 'password' | 'clear' | null;
 
 export function AdminUsersPage() {
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -175,7 +177,10 @@ export function AdminUsersPage() {
       return;
     }
 
-    if (!confirm(`Delete user "${user.email}"? This will permanently delete the user and ALL their data.`)) {
+    if (!await requestConfirmation({
+      title: `Delete user "${user.email}"?`,
+      description: 'This will permanently delete the user and ALL their data.',
+    })) {
       return;
     }
 
@@ -200,6 +205,7 @@ export function AdminUsersPage() {
 
   return (
     <div>
+      {confirmationDialog}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">User Administration</h1>
         <button

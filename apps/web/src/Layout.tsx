@@ -1,3 +1,4 @@
+import { useToast } from '@/components/ui/use-toast';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Navigate, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
@@ -92,6 +93,7 @@ const FireIcon = () => (
 );
 
 export function Layout() {
+  const toast = useToast();
   const { user, logout, loading } = useAuth();
   const { theme, setTheme } = useTheme();
   const location = useLocation();
@@ -101,8 +103,8 @@ export function Layout() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Memoize avatar color so it stays consistent during session
-  const avatarColor = useMemo(() => user ? getAvatarColor(user.email) : 'bg-gray-500', [user?.email]);
-  const avatarLetter = useMemo(() => user ? getAvatarLetter(user.email) : '?', [user?.email]);
+  const avatarColor = useMemo(() => user ? getAvatarColor(user.email) : 'bg-gray-500', [user]);
+  const avatarLetter = useMemo(() => user ? getAvatarLetter(user.email) : '?', [user]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -198,7 +200,7 @@ export function Layout() {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Export failed:', err);
-      alert('Export failed. Check console for details.');
+      toast('Export failed. Check console for details.', 'destructive');
     }
   };
 
@@ -207,13 +209,13 @@ export function Layout() {
     try {
       const result = await applicationsApi.cleanHot();
       if (result.cleaned > 0) {
-        alert(`Cleaned ${result.cleaned} stale hot item${result.cleaned !== 1 ? 's' : ''} (older than 1 month).`);
+        toast(`Cleaned ${result.cleaned} stale hot item${result.cleaned !== 1 ? 's' : ''} (older than 1 month).`, 'success');
       } else {
-        alert('No stale hot items found. All hot items are still fresh!');
+        toast('No stale hot items found. All hot items are still fresh!');
       }
     } catch (err) {
       console.error('Check hot failed:', err);
-      alert('Check hot failed. Check console for details.');
+      toast('Check hot failed. Check console for details.', 'destructive');
     }
   };
 

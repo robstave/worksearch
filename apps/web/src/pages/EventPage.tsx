@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -32,6 +33,7 @@ const formatDateTimeLocal = (date: Date): string => {
 };
 
 export function EventPage() {
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -164,7 +166,10 @@ export function EventPage() {
 
   const handleDelete = async () => {
     if (!id || isNew) return;
-    if (!confirm('Delete this event? This cannot be undone.')) return;
+    if (!await requestConfirmation({
+      title: 'Delete this event?',
+      description: 'This cannot be undone.',
+    })) return;
 
     setSaving(true);
     try {
@@ -187,6 +192,7 @@ export function EventPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
+      {confirmationDialog}
       {/* Header */}
       <div className="mb-6">
         <Link to="/calendar" className="text-blue-400 hover:underline mb-2 inline-block">

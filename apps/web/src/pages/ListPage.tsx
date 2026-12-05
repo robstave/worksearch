@@ -5,20 +5,7 @@ import type { Application, AppState } from '../api';
 import { LoadingScreen } from '@/components/ui/spinner';
 import { formatApplicationDate } from '@/lib/applicationDate';
 
-const STATE_COLORS: Record<AppState, string> = {
-  INTERESTED: 'bg-blue-500',
-  APPLIED: 'bg-yellow-500',
-  SCREENING: 'bg-purple-500',
-  INTERVIEW: 'bg-green-500',
-  INTERVIEW_2: 'bg-green-600',
-  INTERVIEW_3: 'bg-green-700',
-  OFFER: 'bg-emerald-500',
-  ACCEPTED: 'bg-teal-500',
-  DECLINED: 'bg-orange-500',
-  REJECTED: 'bg-red-500',
-  GHOSTED: 'bg-gray-500',
-  TRASH: 'bg-gray-700',
-};
+import { STATE_CLASSES } from '@/lib/stateColors';
 
 // Compact work location badges
 const WORK_LOCATION_BADGES: Record<string, { letter: string; color: string; label: string }> = {
@@ -404,7 +391,7 @@ export function ListPage() {
                     <p className="text-gray-300 text-sm mt-1 truncate">{app.jobTitle}</p>
                   </div>
                   <span
-                    className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium text-white shrink-0 ${STATE_COLORS[app.currentState]}`}
+                    className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium shrink-0 ${STATE_CLASSES[app.currentState]}`}
                   >
                     {app.currentState}
                   </span>
@@ -461,7 +448,7 @@ export function ListPage() {
                     </td>
                     <td className="px-4 py-3 text-left">
                       <span
-                        className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium text-white ${STATE_COLORS[app.currentState]}`}
+                        className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${STATE_CLASSES[app.currentState]}`}
                       >
                         {app.currentState}
                       </span>

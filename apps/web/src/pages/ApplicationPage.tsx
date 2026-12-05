@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -12,20 +13,7 @@ import {
   getLocalDateValue,
 } from '@/lib/applicationDate';
 
-const STATE_COLORS: Record<AppState, string> = {
-  INTERESTED: 'bg-blue-500',
-  APPLIED: 'bg-yellow-500',
-  SCREENING: 'bg-purple-500',
-  INTERVIEW: 'bg-green-500',
-  INTERVIEW_2: 'bg-green-600',
-  INTERVIEW_3: 'bg-green-700',
-  OFFER: 'bg-emerald-500',
-  ACCEPTED: 'bg-teal-500',
-  DECLINED: 'bg-orange-500',
-  REJECTED: 'bg-red-500',
-  GHOSTED: 'bg-gray-500',
-  TRASH: 'bg-gray-700',
-};
+import { STATE_CLASSES } from '@/lib/stateColors';
 
 const ALLOWED_TRANSITIONS: Record<AppState, AppState[]> = {
   INTERESTED: ['APPLIED', 'TRASH'],
@@ -54,6 +42,7 @@ function getJobPostingHref(value: string) {
 }
 
 export function ApplicationPage() {
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -196,9 +185,11 @@ export function ApplicationPage() {
   const handleReset = async () => {
     if (!id) return;
     
-    const confirmed = window.confirm(
-      'Are you sure you want to reset this application?\n\nThis will:\n• Delete all transitions except the first one\n• Reset the state back to the first transition\'s state\n\nThis action cannot be undone.'
-    );
+    const confirmed = await requestConfirmation({
+      title: 'Reset this application?',
+      confirmLabel: 'Reset',
+      description: 'This will:\n• Delete all transitions except the first one\n• Reset the state back to the first transition\'s state\n\nThis action cannot be undone.',
+    });
     
     if (!confirmed) return;
     
@@ -330,7 +321,10 @@ export function ApplicationPage() {
 
   const handleDelete = async () => {
     if (!id || isNew) return;
-    if (!confirm('Delete this application? This cannot be undone.')) return;
+    if (!await requestConfirmation({
+      title: 'Delete this application?',
+      description: 'This cannot be undone.',
+    })) return;
 
     setSaving(true);
     try {
@@ -350,6 +344,7 @@ export function ApplicationPage() {
 
   return (
     <div>
+      {confirmationDialog}
       {/* Breadcrumb */}
       <div className="mb-6">
         <Link to="/applications/board" className="text-blue-400 hover:underline text-sm">
@@ -385,7 +380,7 @@ export function ApplicationPage() {
             {!isNew && application && (
               <div className="flex items-center gap-3 mt-2">
                 <span
-                  className={`inline-block px-2 py-1 rounded text-xs font-medium text-white ${STATE_COLORS[application.currentState]}`}
+                  className={`inline-block px-2 py-1 rounded text-xs font-medium ${STATE_CLASSES[application.currentState]}`}
                 >
                   {application.currentState}
                 </span>
@@ -694,7 +689,7 @@ export function ApplicationPage() {
                     key={state}
                     onClick={() => handleMove(state)}
                     disabled={saving}
-                    className={`px-3 py-1.5 rounded text-sm font-medium text-white transition-colors ${STATE_COLORS[state]} hover:opacity-80 disabled:opacity-50`}
+                    className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${STATE_CLASSES[state]} hover:opacity-80 disabled:opacity-50`}
                   >
                     {state}
                   </button>
@@ -863,7 +858,7 @@ export function ApplicationPage() {
                         </td>
                         <td className="px-2 py-2">
                           {t.fromState ? (
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium text-white ${STATE_COLORS[t.fromState]}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATE_CLASSES[t.fromState]}`}>
                               {t.fromState}
                             </span>
                           ) : (
@@ -871,7 +866,7 @@ export function ApplicationPage() {
                           )}
                         </td>
                         <td className="px-2 py-2">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium text-white ${STATE_COLORS[t.toState]}`}>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATE_CLASSES[t.toState]}`}>
                             {t.toState}
                           </span>
                         </td>

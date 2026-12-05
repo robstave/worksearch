@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { companiesApi } from '../api';
@@ -44,6 +45,7 @@ const FlagIcon = ({ filled }: { filled: boolean }) => (
 type ModalType = 'add' | 'edit' | null;
 
 export function CompaniesPage() {
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,7 +147,10 @@ export function CompaniesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this company? This will also delete all applications for this company.')) return;
+    if (!await requestConfirmation({
+      title: 'Delete this company?',
+      description: 'This will also delete all applications for this company.',
+    })) return;
 
     try {
       await companiesApi.delete(id);
@@ -184,6 +189,7 @@ export function CompaniesPage() {
 
   return (
     <div>
+      {confirmationDialog}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-white">Companies</h1>
         <Link

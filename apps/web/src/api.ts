@@ -56,22 +56,21 @@ export interface Company {
   notesMd: string;
   star: boolean;
   revisit: boolean;
-  tags: string[];
-  applicationCount: number;
   createdAt: string;
   updatedAt: string;
 }
 
+export type CompanyApplicationStatus = Pick<Application, 'id' | 'jobTitle' | 'currentState' | 'appliedAt' | 'lastTransitionAt'>;
+
+export interface CompanyListItem extends Company {
+  tags: string[];
+  applicationCount: number;
+  applicationStatuses: CompanyApplicationStatus[];
+}
+
 export interface CompanyDetail extends Company {
-  applications: {
-    id: string;
-    jobTitle: string;
-    currentState: AppState;
-    appliedAt: string | null;
-    hot: boolean;
-    hotDate: string | null;
-    lastTransitionAt: string | null;
-  }[];
+  tags: string[];
+  applications: (CompanyApplicationStatus & Pick<Application, 'hot' | 'hotDate'>)[];
 }
 
 export interface CompanyVisit {
@@ -100,11 +99,11 @@ export const companiesApi = {
     if (options?.page) params.set('page', options.page.toString());
     if (options?.limit) params.set('limit', options.limit.toString());
     const query = params.toString();
-    return request<PaginatedResponse<Company>>(`/companies${query ? `?${query}` : ''}`);
+    return request<PaginatedResponse<CompanyListItem>>(`/companies${query ? `?${query}` : ''}`);
   },
   get: (id: string) => request<CompanyDetail>(`/companies/${id}`),
   create: (data: { name: string; website?: string; notesMd?: string; star?: boolean; revisit?: boolean }) =>
-    request<Company>('/companies', { method: 'POST', body: JSON.stringify(data) }),
+    request<Omit<Company, 'updatedAt'>>('/companies', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: { name?: string; website?: string; notesMd?: string; star?: boolean; revisit?: boolean }) =>
     request<Company>(`/companies/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) => request<void>(`/companies/${id}`, { method: 'DELETE' }),
@@ -283,6 +282,7 @@ export interface SwimlaneApp {
 export interface JobBoard {
   id: string;
   name: string;
+  starred: boolean;
   link: string | null;
   notesMd: string;
   createdAt: string;
@@ -290,7 +290,7 @@ export interface JobBoard {
 }
 
 export const jobBoardsApi = {
-  list: (options?: { search?: string; sort?: 'name' | 'updatedAt'; order?: 'asc' | 'desc' }) => {
+  list: (options?: { search?: string; sort?: 'name' | 'updatedAt' | 'starred'; order?: 'asc' | 'desc' }) => {
     const params = new URLSearchParams();
     if (options?.search) params.set('search', options.search);
     if (options?.sort) params.set('sort', options.sort);
@@ -299,9 +299,9 @@ export const jobBoardsApi = {
     return request<{ items: JobBoard[] }>(`/job-boards${query ? `?${query}` : ''}`);
   },
   get: (id: string) => request<JobBoard>(`/job-boards/${id}`),
-  create: (data: { name: string; link?: string; notesMd?: string }) =>
+  create: (data: { name: string; link?: string; notesMd?: string; starred?: boolean }) =>
     request<JobBoard>('/job-boards', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: { name?: string; link?: string; notesMd?: string }) =>
+  update: (id: string, data: { name?: string; link?: string; notesMd?: string; starred?: boolean }) =>
     request<JobBoard>(`/job-boards/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) => request<void>(`/job-boards/${id}`, { method: 'DELETE' }),
 };

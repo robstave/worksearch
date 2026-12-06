@@ -1,478 +1,72 @@
-# 020 - API Contract (v0)
+# 020 - API Contract
 
-Base path: /api
-Auth: session cookie (httpOnly)
+NestJS mounts the API at `/api`. The browser sends the HTTP-only session cookie with each request. Resource endpoints use the signed-in owner's ID. JSON payloads use ISO timestamps, string IDs and the enum identifiers from the [domain model](010-domain-model.md). Nest validation errors have a `message` string or array. A missing session returns 401. Missing owned resources generally return 404.
 
-All timestamps are ISO-8601 strings.
+## Auth and users
 
-## Shared Types
-
-### State
-
-INTERESTED | APPLIED | SCREENING | INTERVIEW | OFFER | ACCEPTED | DECLINED | REJECTED | GHOSTED | TRASH
-
-### Role
-
-admin | user
-
-Error format:
-{
-  "error": "string",
-  "message": "string",
-  "details": {}
-}
-
-## Auth
-
-POST /auth/login
-Request:
-{
-  "email": "string",
-  "password": "string"
-}
-
-Response 200:
-{
-  "id": "string",
-  "email": "string",
-  "role": "admin|user"
-}
-
-POST /auth/logout
-Response 204
-
-GET /auth/me
-Response 200:
-{
-  "id": "string",
-  "email": "string",
-  "role": "admin|user"
-}
-
-## Users (admin only)
-
-POST /users
-
-Creates a user (admin action).
-Request:
-
-{ "email": "string", "password": "string", "role": "admin|user" }
-
-Response 201:
-
-{ "id": "string", "email": "string", "role": "admin|user", "createdAt": "string" }
-
-GET /users
-
-Response 200:
-
-{ "items": [ { "id": "string", "email": "string", "role": "admin|user" } ] }
-
-## Admin / Maintenance (admin only)
-
-GET /admin/export
-
-Exports all data (companies, applications, transitions, job boards, tags) for backup.
-
-Query:
-
-- format: json|csv (default json)
-
-Response 200:
-
-- For json: application/json (or a file download)
-- For csv: text/csv (may be multiple files or a zip; implementation-defined)
-
-POST /admin/import
-
-Imports data from a previous export (optional feature).
-
-Request:
-
-- format: json
-- payload: export bundle
-
-Response 200:
-
-{ "ok": true }
-
-POST /admin/reset
-
-DANGEROUS. Clears database data for the current environment.
-
-Safety requirements:
-
-- Require admin role
-- Require explicit confirmation flag (e.g. { "confirm": true })
-- Consider a second confirmation (e.g. "confirmText": "RESET")
+| Method and path | Behavior |
+| --- | --- |
+| POST /auth/login | Accepts email and password, regenerates the session and returns id, email, role and timezone. |
+| GET /auth/me | Returns the signed-in user's profile. |
+| PATCH /auth/profile | Updates timezone and returns the profile. |
+| POST /auth/logout | Destroys the session, clears the cookie and returns 204. |
+| GET /admin/users, GET /admin/users/:id | Admin-only user list or detail with company/application counts. Detail also includes job-board count. |
+| POST /admin/users, PATCH /admin/users/:id | Create with email, password and optional role. Edit email, role or timezone. |
+| POST /admin/users/:id/set-password | Sets a new password. |
+| POST /admin/users/:id/clear-data | Deletes applications, companies, job boards, resource notes and tag records in a transaction. The user account and calendar events survive. |
+| DELETE /admin/users/:id | Deletes the account and its owned records. Self-deletion is forbidden. |
 
 ## Companies
 
-GET /companies
-Query:
+`GET /companies` accepts `search` (case-insensitive name), `tag`, `filter=all|star|revisit`, `sort=name|applicationCount|createdAt|star|revisit`, `order=asc|desc`, `page` and `limit`. Defaults are name ascending and 20 per page. The envelope contains `items`, `total`, `page`, `limit` and `totalPages`.
 
-- search (optional)
-- tag (optional, company tag name)
-- sort (optional): name|applicationCount|createdAt
-- order (optional): asc|desc
+Each item includes identity, website, notes, flags, tags, timestamps, `applicationCount` and `applicationStatuses`. Each summary has an application ID, title, current state, nullable applied date and nullable latest transition timestamp. Apps are ordered by creation time then ID. A single paginated Prisma relation read retrieves the summaries for the page. Count is the length of that same collection. For example, two applications in Applied produce two entries.
 
-Response 200:
-{
-  "items": [
-    {
-      "id": "string",
-      "name": "string",
-      "website": "string|null",
-      "tags": ["string"],
-      "applicationCount": 0,
-      "createdAt": "string",
-      "updatedAt": "string"
-    }
-  ]
-}
+| Method and path | Behavior |
+| --- | --- |
+| POST /companies | Accepts name and optional website, notesMd, star and revisit. Duplicate names per owner return 409. |
+| GET /companies/:id | Includes linked applications with their dates, current states, hot and hotDate. |
+| PATCH /companies/:id, DELETE /companies/:id | Update supplied company fields or delete the company and its dependent applications/visits. |
+| GET /companies/:id/visits, POST /companies/:id/visits | Read newest first or append a visit with optional note and status. |
 
-POST /companies
-Request:
-{
-  "name": "string",
-  "website": "string|null"
-}
+## Applications and transitions
 
-Response 201:
-{
-  "id": "string",
-  "name": "string",
-  "website": "string|null",
-  "createdAt": "string"
-}
+| Method and path | Behavior |
+| --- | --- |
+| GET /applications | Same paginated envelope as companies. Supports state, applicationId, companyId, search (company/title), appliedDate and a relational tag filter. Sorts include updatedAt (default descending), company, appliedAt, jobTitle, state, workLocation and hot. Hot uses hot first, then most recent hotDate. |
+| GET /applications/board | Returns a column per state with total, hasMore and items ordered by most recently updated. limitPerState defaults to 25 and is bounded to 1–100. |
+| POST /applications | Requires companyId and jobTitle. Accepts initialState, appliedAt, posting URL, salaryRange, Markdown description, workLocation and application flags. Defaults to Interested. |
+| GET /applications/:id | List fields plus description, Easy Apply, Cover Letter, transition history and older application-event records. |
+| PATCH /applications/:id | Updates supplied fields including string-array tags, dates, URL, salary range and flags. |
+| POST /applications/:id/move | Accepts toState, optional note and transitionedAt. Returns applicationId, fromState, toState and timestamp. Invalid moves return 409. |
+| PATCH /applications/:id/transitions/:transitionId | Updates the selected transition date and/or note. |
+| POST /applications/:id/reset | Keeps the earliest transition, deletes the remainder, restores currentState and returns counts. |
+| DELETE /applications/:id | Permanently deletes the application. |
+| POST /applications/clean-hot | Clears stale Hot flags for this user and returns the number cleaned. |
 
-GET /companies/:id
-Response 200:
-{
-  "id": "string",
-  "name": "string",
-  "website": "string|null",
-  "tags": ["string"],
-  "applications": [
-    {
-      "id": "string",
-      "jobTitle": "string",
-      "currentState": "STATE",
-      "lastTransitionAt": "string|null"
-    }
-  ],
-  "createdAt": "string",
-  "updatedAt": "string"
-}
+## Calendar and events
 
-PATCH /companies/:id
+`GET /events` returns `{ items }` with optional from, to, companyId, applicationId and type filters. `GET /events/:id` returns the event and available company/application names. `POST /events` requires title and scheduledAt. Create and `PATCH /events/:id` support type, notesMd, confirmed, companyId and applicationId. A requested `createFollowUp` creates another FOLLOWUP event on the supplied `followUpAt` date or seven days later. `DELETE /events/:id` removes one event.
 
-Request (any subset):
-{
-  "name": "string",
-  "website": "string|null"
-}
+## Analytics
 
-Response 200: updated Company summary
+| GET path under /applications/analytics | Result |
+| --- | --- |
+| /stats | Applied, interviewed and passedOn counts. The first two consult current state and transition history. Passed on counts current Rejected, Ghosted and Declined. |
+| /timeline?days=30 | Daily applied-date counts and company names, including empty dates. |
+| /sankey | All-time state nodes and indexed, weighted links. START represents entry, including applications without recorded transitions. |
+| /swimlane | Applied, dated applications beyond Interested and outside Trash, with transitions in chronological order. |
+| /distribution/work-location | Counts by location, including unspecified. |
+| /distribution/tags?limit=25 | Most-used application tags and counts. |
+| /distribution/hot-interviews | Hot applications in any interview round with company, role and dates. |
 
-DELETE /companies/:id
+## Job boards and resource notes
 
-Response 204
+Both collections support GET list, POST create, and GET/PATCH/DELETE by ID. List responses use `{ items }`. Both support case-insensitive name search and ascending/descending sort by name or updatedAt.
 
-## Applications
+- `/job-boards` accepts name, link, notesMd and optional boolean starred. Create requires name. List, detail, create and update return starred. Omitting starred on update preserves its current value. A star-only PATCH sends `{"starred":true}` or `{"starred":false}`. Sort by `starred` descending for favorites first, then name and ID ascending for ties.
+- `/notes` accepts name, optional value and notesMd. Notes are owner-scoped. The clipboard action runs in the browser.
 
-GET /applications
+## Contract boundaries
 
-Query params (optional):
-
-state: one of State
-
-companyId: string
-
-tag: application tag name
-
-search: search company name + job title
-
-sort: updatedAt|company|ageInState (default updatedAt)
-
-Additional sort fields (optional): appliedAt|jobTitle|state|workLocation
-
-order: asc|desc (default desc)
-
-view: board|list (default list)
-
-page, pageSize (optional v0.1; can ignore in strict v0)
-
-Response 200:
-
-{
-  "items": [
-    {
-      "id": "string",
-      "company": { "id": "string", "name": "string" },
-      "jobTitle": "string",
-      "jobReqUrl": "string|null",
-      "currentState": "STATE",
-      "tags": ["string"],
-      "lastTransitionAt": "string|null",
-      "createdAt": "string",
-      "updatedAt": "string"
-    }
-  ]
-}
-
-POST /applications
-
-Request:
-
-{
-  "companyId": "string",
-  "jobTitle": "string",
-  "jobReqUrl": "string|null",
-  "jobDescriptionMd": "string",
-  "initialState": "INTERESTED|APPLIED"
-}
-
-Response 201:
-
-{
-  "id": "string",
-  "company": { "id": "string", "name": "string" },
-  "jobTitle": "string",
-  "jobReqUrl": "string|null",
-  "jobDescriptionMd": "string",
-  "currentState": "STATE",
-  "tags": ["string"],
-  "createdAt": "string",
-  "updatedAt": "string"
-}
-
-GET /applications/:id
-
-Response 200:
-
-{
-  "id": "string",
-  "company": { "id": "string", "name": "string" },
-  "jobTitle": "string",
-  "jobReqUrl": "string|null",
-  "jobDescriptionMd": "string",
-  "currentState": "STATE",
-  "tags": ["string"],
-  "transitions": [
-    {
-      "id": "string",
-      "fromState": "STATE|null",
-      "toState": "STATE",
-      "transitionedAt": "string",
-      "note": "string|null"
-    }
-  ],
-  "events": [
-    {
-      "id": "string",
-      "type": "INTERVIEW|FOLLOWUP|CALL|DEADLINE|OTHER",
-      "at": "string",
-      "note": "string|null"
-    }
-  ],
-  "createdAt": "string",
-  "updatedAt": "string"
-}
-
-PATCH /applications/:id
-
-Request (any subset):
-
-{
-  "jobTitle": "string",
-  "jobReqUrl": "string|null",
-  "jobDescriptionMd": "string"
-}
-
-Response 200: updated Application summary
-
-POST /applications/:id/move
-
-Creates a transition and updates currentState.
-
-Request:
-
-{ "toState": "STATE", "note": "string|null" }
-
-Response 200:
-
-{
-  "applicationId": "string",
-  "fromState": "STATE",
-  "toState": "STATE",
-  "transitionedAt": "string"
-}
-
-Error 409 if transition is not allowed.
-
-## Application Tags
-
-GET /application-tags
-Response 200:
-{ "items": [ { "id": "string", "name": "string" } ] }
-
-POST /application-tags
-Request:
-{ "name": "string" }
-Response 201:
-{ "id": "string", "name": "string" }
-
-PUT /applications/:id/tags
-
-Replaces the full tag set for the application (idempotent).
-
-Request:
-{ "tagNames": ["string"] }
-
-Response 200:
-{ "applicationId": "string", "tagNames": ["string"] }
-
-## Company Tags
-
-GET /company-tags
-Response 200:
-{ "items": [ { "id": "string", "name": "string" } ] }
-
-POST /company-tags
-Request:
-{ "name": "string" }
-Response 201:
-{ "id": "string", "name": "string" }
-
-PUT /companies/:id/tags
-
-Replaces the full tag set for the company (idempotent).
-
-Request:
-{ "tagNames": ["string"] }
-
-Response 200:
-{ "companyId": "string", "tagNames": ["string"] }
-
-## Application Events (Important Dates)
-
-POST /applications/:id/events
-
-Request:
-
-{ "type": "INTERVIEW|FOLLOWUP|CALL|DEADLINE|OTHER", "at": "string", "note": "string|null" }
-
-Response 201:
-
-{ "id": "string", "applicationId": "string", "type": "TYPE", "at": "string", "note": "string|null" }
-
-DELETE /events/:id
-
-Response 204
-
-## Dashboard
-
-GET /dashboard/snapshot
-Response 200:
-{
-  "countsByState": {
-    "INTERESTED": 0,
-    "APPLIED": 0,
-    "SCREENING": 0,
-    "INTERVIEW": 0,
-    "REJECTED": 0,
-    "GHOSTED": 0,
-    "TRASH": 0
-  }
-}
-
-GET /dashboard/sankey
-Notes:
-
-- v0 decision: Sankey is computed for **all time** (no date range query params).
-- Future: add a boolean to exclude items from Sankey/analytics (e.g. `Application.excludeFromAnalytics` or similar).
-
-Response 200:
-{
-  "nodes": [],
-  "links": []
-}
-
-GET /dashboard/important-dates
-
-Notes:
-
-- v0: returns upcoming events for the next 14 days.
-- Future: add query params for date range (e.g. `from`, `to`).
-
-Response 200:
-{
-  "items": [
-    {
-      "id": "string",
-      "applicationId": "string",
-      "type": "INTERVIEW|FOLLOWUP|CALL|DEADLINE|OTHER",
-      "at": "string",
-      "note": "string|null",
-      "company": { "id": "string", "name": "string" },
-      "jobTitle": "string"
-    }
-  ]
-}
-
-## Job Boards
-
-GET /job-boards
-
-Response 200:
-{
-  "items": [
-    {
-      "id": "string",
-      "name": "string",
-      "link": "string|null",
-      "notesMd": "string",
-      "createdAt": "string",
-      "updatedAt": "string"
-    }
-  ]
-}
-
-GET /job-boards/:id
-
-Response 200:
-{
-  "id": "string",
-  "name": "string",
-  "link": "string|null",
-  "notesMd": "string",
-  "createdAt": "string",
-  "updatedAt": "string"
-}
-
-POST /job-boards
-
-Request:
-{
-  "name": "string",
-  "link": "string (optional)",
-  "notesMd": "string (optional)"
-}
-
-Response 201: (same as GET /job-boards/:id)
-
-PATCH /job-boards/:id
-
-Request:
-{
-  "name": "string (optional)",
-  "link": "string (optional)",
-  "notesMd": "string (optional)"
-}
-
-Response 200: (same as GET /job-boards/:id)
-
-DELETE /job-boards/:id
-
-Response 204
+The current avatar export assembles a JSON file from ordinary owner-scoped list endpoints. Admin import/export/reset endpoints, a dedicated dashboard API, separate tag-management endpoints and resume storage APIs were proposals. UI application tags use tagsList while the API's tag query still consults relational mappings. The declared ageInState sort falls back to updatedAt.

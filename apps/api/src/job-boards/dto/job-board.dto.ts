@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsUrl } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, ValidateIf } from 'class-validator';
 
 export class CreateJobBoardDto {
   @IsString()
@@ -11,6 +11,10 @@ export class CreateJobBoardDto {
   @IsOptional()
   @IsString()
   notesMd?: string;
+
+  @ValidateIf((_board, value) => value !== undefined)
+  @IsBoolean()
+  starred?: boolean;
 }
 
 export class UpdateJobBoardDto {
@@ -25,4 +29,8 @@ export class UpdateJobBoardDto {
   @IsOptional()
   @IsString()
   notesMd?: string;
+
+  @ValidateIf((_board, value) => value !== undefined)
+  @IsBoolean()
+  starred?: boolean;
 }

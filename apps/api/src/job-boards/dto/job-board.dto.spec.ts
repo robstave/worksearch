@@ -36,3 +36,21 @@ describe('UpdateJobBoardDto', () => {
     expect(errors).toHaveLength(0);
   });
 });
+
+describe('job board favorites', () => {
+  it.each([CreateJobBoardDto, UpdateJobBoardDto])(
+    'validates optional booleans on %p',
+    (dto) => {
+      for (const starred of [true, false, undefined]) {
+        expect(
+          getErrorProps(plainToInstance(dto, { name: 'Jobs', starred })),
+        ).toEqual([]);
+      }
+      for (const starred of [null, 'false', 1]) {
+        expect(
+          getErrorProps(plainToInstance(dto, { name: 'Jobs', starred })),
+        ).toContain('starred');
+      }
+    },
+  );
+});

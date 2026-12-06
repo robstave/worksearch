@@ -8,6 +8,7 @@ describe('JobBoardsService', () => {
 
   const mockJobBoard = {
     id: 'jb-123',
+    starred: false,
     ownerId: 'user-123',
     name: 'LinkedIn',
     link: 'https://linkedin.com/jobs',
@@ -50,11 +51,21 @@ describe('JobBoardsService', () => {
       expect(result.items).toHaveLength(1);
       expect(result.items[0]).toEqual({
         id: 'jb-123',
+        starred: false,
         name: 'LinkedIn',
         link: 'https://linkedin.com/jobs',
         notesMd: '# Notes\nJob board notes here',
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
+      });
+    });
+
+    it('orders favorites within the owner’s boards, with stable ties', async () => {
+      mockPrismaService.jobBoard.findMany.mockResolvedValue([]);
+      await service.findAll('user-123', undefined, 'starred', 'desc');
+      expect(mockPrismaService.jobBoard.findMany).toHaveBeenCalledWith({
+        where: { ownerId: 'user-123' },
+        orderBy: [{ starred: 'desc' }, { name: 'asc' }, { id: 'asc' }],
       });
     });
 
@@ -145,6 +156,24 @@ describe('JobBoardsService', () => {
         service.update('nonexistent', 'user-123', { name: 'Test' }),
       ).rejects.toThrow(NotFoundException);
     });
+
+    it.each([true, false])(
+      'saves only the selected star value %p',
+      async (starred) => {
+        mockPrismaService.jobBoard.findFirst.mockResolvedValue(mockJobBoard);
+        mockPrismaService.jobBoard.update.mockResolvedValue({
+          ...mockJobBoard,
+          starred,
+        });
+        expect(
+          (await service.update('jb-123', 'user-123', { starred })).starred,
+        ).toBe(starred);
+        expect(mockPrismaService.jobBoard.update).toHaveBeenCalledWith({
+          where: { id: 'jb-123' },
+          data: { starred },
+        });
+      },
+    );
 
     it('should update only provided fields', async () => {
       mockPrismaService.jobBoard.findFirst.mockResolvedValue(mockJobBoard);

@@ -3,12 +3,25 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateCompanyDto,
   UpdateCompanyDto,
   CreateCompanyVisitDto,
 } from './dto/company.dto';
+
+const applicationStatusSelect = {
+  id: true,
+  jobTitle: true,
+  currentState: true,
+  appliedAt: true,
+  transitions: {
+    orderBy: { transitionedAt: 'desc' },
+    take: 1,
+    select: { transitionedAt: true },
+  },
+} as const;
 
 @Injectable()
 export class CompaniesService {
@@ -19,12 +32,17 @@ export class CompaniesService {
     search?: string,
     tag?: string,
     filter?: 'star' | 'revisit' | 'all',
-    sort: 'name' | 'applicationCount' | 'createdAt' | 'star' | 'revisit' = 'name',
+    sort:
+      | 'name'
+      | 'applicationCount'
+      | 'createdAt'
+      | 'star'
+      | 'revisit' = 'name',
     order: 'asc' | 'desc' = 'asc',
     page = 1,
     limit = 20,
   ) {
-    const where: any = { ownerId };
+    const where: Prisma.CompanyWhereInput = { ownerId };
 
     if (search) {
       where.name = { contains: search, mode: 'insensitive' };
@@ -44,6 +62,16 @@ export class CompaniesService {
       where.revisit = true;
     }
 
+    const sortOptions: Record<
+      typeof sort,
+      Prisma.CompanyOrderByWithRelationInput
+    > = {
+      applicationCount: { apps: { _count: order } },
+      name: { name: order },
+      createdAt: { createdAt: order },
+      star: { star: order },
+      revisit: { revisit: order },
+    };
     const skip = (page - 1) * limit;
 
     const [companies, total] = await Promise.all([
@@ -53,19 +81,12 @@ export class CompaniesService {
           tags: {
             include: { tag: true },
           },
-          _count: {
-            select: { apps: true },
+          apps: {
+            select: applicationStatusSelect,
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           },
         },
-        orderBy: sort === 'applicationCount' 
-          ? { apps: { _count: order } }
-          : sort === 'createdAt'
-            ? { createdAt: order }
-            : sort === 'star'
-              ? { star: order }
-              : sort === 'revisit'
-                ? { revisit: order }
-                : { name: order },
+        orderBy: [sortOptions[sort] ?? sortOptions.name, { id: 'asc' }],
         skip,
         take: limit,
       }),
@@ -81,7 +102,13 @@ export class CompaniesService {
         star: c.star,
         revisit: c.revisit,
         tags: c.tags.map((t) => t.tag.name),
-        applicationCount: c._count.apps,
+        applicationCount: c.apps.length,
+        applicationStatuses: c.apps.map(({ transitions, ...app }) => ({
+          ...app,
+          appliedAt: app.appliedAt?.toISOString() ?? null,
+          lastTransitionAt:
+            transitions[0]?.transitionedAt.toISOString() ?? null,
+        })),
         createdAt: c.createdAt.toISOString(),
         updatedAt: c.updatedAt.toISOString(),
       })),
@@ -101,17 +128,9 @@ export class CompaniesService {
         },
         apps: {
           select: {
-            id: true,
-            jobTitle: true,
-            currentState: true,
-            appliedAt: true,
+            ...applicationStatusSelect,
             hot: true,
             hotDate: true,
-            transitions: {
-              orderBy: { transitionedAt: 'desc' },
-              take: 1,
-              select: { transitionedAt: true },
-            },
           },
         },
       },
@@ -136,7 +155,8 @@ export class CompaniesService {
         appliedAt: a.appliedAt?.toISOString() ?? null,
         hot: a.hot,
         hotDate: a.hotDate?.toISOString() ?? null,
-        lastTransitionAt: a.transitions[0]?.transitionedAt?.toISOString() ?? null,
+        lastTransitionAt:
+          a.transitions[0]?.transitionedAt?.toISOString() ?? null,
       })),
       createdAt: company.createdAt.toISOString(),
       updatedAt: company.updatedAt.toISOString(),

@@ -1,39 +1,23 @@
 # 000 - Overview
 
-This project is built using a spec-kit-driven design.
+WorkSearch tracks job applications by company, records their progress and schedules follow-ups. Each signed-in user has a separate workspace. NestJS serves a session-cookie REST API over PostgreSQL and Prisma. React, Vite and Tailwind provide the web interface.
 
-## Pages
+## Pages and workflows
 
-- Dashboard (stats + Sankey)
-- Applications Board
-- Applications List
-- Companies
-- Job Boards
+| Area | What users can do |
+| --- | --- |
+| Applications List | Search, filter and sort applications, toggle Hot, review summary counts and select an applied date on the activity chart. This is the default landing page. |
+| Applications Board | Review the twelve stages, open application details and move cards through allowed transitions. |
+| Companies | Search, favorite, flag for revisit, see the status of each application and log company visits. |
+| Resources | Bookmark and star job boards, preview board notes, save notes with copyable values and open the Resumes placeholder. |
+| Calendar | Browse a month, upcoming and past events. Schedule interviews, confirm appointments and create follow-ups. |
+| Analytics | Explore Sankey flows, daily activity, per-application timelines and work-location/tag distributions with a hot-interviews list. |
+| Account | Inspect the profile, save a time zone, switch themes, download selected records as JSON or log out. Administrators can manage users. |
 
-## Planned / Backlog
+## Specification guide
 
-### Data portability
+The [domain model](010-domain-model.md) defines the lifecycle, fields and ownership. The [API contract](020-api-contract.md) describes requests and responses. The [UI spec](030-ui-spec.md) covers routes, controls and visual conventions. Local setup is in [deployment](040-deployment.md).
 
-- Export applications/companies/job boards to JSON (primary)
-- Export to CSV (secondary; useful for spreadsheets)
-- Import from JSON (optional; helps backfill historical data)
+## Planned work
 
-### Admin actions
-
-- Admin-only “maintenance” actions
-  - Export all data (useful for backups)
-  - Reset/clear database (dangerous; require confirmations)
-
-### UI/UX
-
-- Night/Day mode toggle (persisted)
-- User icon/avatar in the top-right menu
-- Kanban: sort cards within columns (e.g., Applied date, Last activity)
-
-## Backend
-
-- NestJS + PostgreSQL
-
-## Frontend
-
-- Vite + React + Tailwind
+Resume storage, CSV exchange, JSON restore, bulk actions, additional board sorting and integrations remain proposals. See the [backlog](050-future-features.md).

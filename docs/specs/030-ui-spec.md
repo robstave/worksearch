@@ -1,356 +1,65 @@
-# 030 - UI Spec (v0)
+# 030 - UI Spec
 
-Defines tabs, views, and interactions.
+## 1. Global UI and navigation
 
-Frontend: Vite + React + TypeScript + Tailwind
-API: REST (/api), session-cookie auth
+The layout protects signed-in pages. The top navigation exposes Applications Board, Applications List, Companies, Resources, Calendar and Analytics. The avatar menu offers Profile, Settings, New Event, Export Data, Check Hot, Display Mode, admin-only user management and logout. The root route opens the list.
 
-## 1) Global UI
+| Route | Page |
+| --- | --- |
+| /login | Session sign-in |
+| /applications/board, /applications/list, /applications/:id | Kanban, searchable list and application editor |
+| /companies, /companies/:id | Company directory and details |
+| /resources, /job-boards, /job-boards/:id | Resources entry redirects to the bookmark list. Boards have a detail/editor page. |
+| /resources/notes, /resources/notes/:id, /resources/resumes | Notes list/editor and the Resumes placeholder |
+| /calendar, /events/:id | Calendar and event editor |
+| /analytics/sankey, /analytics/heatmap, /analytics/timeline, /analytics/distribution | Flow, activity, duration and distribution views |
+| /profile, /settings, /admin/users | Profile, timezone settings and user administration |
 
-### Layout
+Entity editor routes use `new` to create a record. The frontend uses React/Vite, TypeScript and Tailwind. Shared controls live under `components/ui`. Use semantic tokens, visible focus, labeled inputs, cards, badges, toast feedback, skeletons, empty states and confirm dialogs. Light/dark mode follows the initial system preference and persists the selection in local storage.
 
-- Top nav with tabs:
-  - Applications (Board) — `/applications/board`
-  - Applications (List) — `/applications/list`
-  - Companies — `/companies`
-  - Job Boards — `/job-boards`
-  - Calendar — `/calendar`
-  - Analytics (Sankey / Heatmap / Swimlane)
-- Right side avatar dropdown menu:
-  - Profile
-  - Settings
-  - Display Mode (dark/light toggle)
-  - Admin (admin role only)
-  - Logout
+## 2. Authentication
 
-### Theme
+Sign in with email and password. Session restoration uses GET /auth/me. Successful login returns to the requested pathname, defaulting to the applications list. Invalid credentials display an inline error.
 
-- Support Light/Dark mode toggle
-- Persist preference (localStorage)
-- Default: follow system preference if no explicit user choice
+## 3. Applications Board
 
-### Common UI elements
+The board has one column per status in the [pipeline](010-domain-model.md). Each column initially loads up to 25 recent cards and indicates when more exist. Cards show company, job title, up to two tags and elapsed time. Opening a card leads to its detail page. Dragging moves it optimistically, with rollback and toast on failure. Interested cards have a Trash shortcut with confirmation and Applied cards have a Rejected shortcut. Add Application opens the full-page editor.
 
-- Toast notifications for success/error
-- Loading skeletons for lists/board columns
-- Empty state components
-- Confirm dialogs for destructive actions (delete, trash)
+## 4. Applications List
 
-### Navigation / Routing
+The desktop table shows priority, company, job title, salary range, work location, state, applied date and update date. Mobile and tablet use cards with a sort selector. Users can sort columns, paginate, search by company/title, select any current state or filter by an applied date. Company links open the company. The row or title opens the application. The priority button toggles Hot in place.
 
-- /login
-- /applications/board
-- /applications/list
-- /applications/:id
-- /companies
-- /companies/:id
-- /job-boards
-- /job-boards/:id
-- /calendar
-- /events/:id
-- /analytics/sankey
-- /analytics/heatmap
-- /analytics/timeline
-- /admin/users  (admin only)
-- /settings
-- /profile
+Work-location badges retain their existing square shape, letter and theme colors. Hover or keyboard focus reveals the full meaning. Remote (R) uses info, On-site (O) warning, Hybrid (H) secondary and Contract (C) success. Missing values show a dash. These represent work location/type. Company status badges use the separate pipeline alphabet.
 
-Default route after login: `/applications/list`
+The priority icon shows 🔥 Hot, otherwise ⚠️ Shady, otherwise 🎯 Long Shot, otherwise a plus. Easy Apply (⚡) and Cover Letter (📝) have their own saved checkboxes in the editor. The list also shows applied/interviewed/passed-on metrics and a selectable daily activity chart for 30, 60, 90 or 365 days.
 
-## 2) Authentication UX
+## 5. Application detail
 
-### Login page
+Select an existing company using the typeahead, enter a title and choose Save as Interested or Create Application (Applied). The editor supports a posting link, free-text salary range, applied date, work location, priority/other flags, normalized tags and Markdown notes. Saved applications offer note preview/edit, allowed next-state buttons, Add Event, Save, Save & Close and confirmed deletion. Transition history supports editing dates/notes, date presets and confirmed reset to the first state. Moving to Ghosted from the detail page uses applied date plus 30 days when available. For applications created over three months ago, moving to Rejected uses applied date or creation time.
 
-Fields:
+## 6. Companies
 
-- email
-- password
+Search by name, filter favorites or revisits and paginate 20 at a time. Desktop columns are Name, Website, Starred, Revisit, Apps, Application Statuses and Actions. The count links to the application list searched by company name. Each application has one focusable, colored letter with a tooltip containing its job title, full status and available applied/latest transition dates. Badges wrap, including repeated statuses. Companies without applications show zero and a dash.
 
-Behavior:
+Only the Companies table uses this column arrangement. A fixed table layout and colgroup reserve space for names, websites and badges while keeping flags, counts and actions compact. Names and URLs truncate with a full-text title. Overflow scrolls horizontally. Below the large breakpoint the same controls and statuses appear on cards.
 
-- POST /auth/login
-- On success: route to `/applications/board`
-- On failure: show inline error message
+Star and revisit are direct toggles. The ellipsis menu offers Edit company, New application (preselects company) and Delete company (confirmation). Details support name, website, Markdown notes, flags, Save & Add Application, links to application detail, inline Hot toggles, events and visit history with optional status and notes.
 
-Session:
+## 7. Calendar, analytics and resources
 
-- Frontend relies on cookie session.
-- On app boot, call GET /auth/me:
-  - 200 => user authenticated
-  - 401 => redirect to /login
+- Calendar shows a monthly grid, upcoming events and recent past events. Open an event to edit, or start one with date/company/application context. Confirmable event types show a checkbox and adjustable follow-up scheduling. Notes support Markdown.
+- Sankey shows weighted all-time transitions. The heatmap shows daily application counts over the past year with links to date-filtered list results. The swimlane charts duration by state, with terminal markers and a date-range selector. Distribution shows work locations, top tags and hot interview follow-ups with direct View in List and Unhot controls.
+- Job boards have a name, optional external link, previewable Markdown notes and a favorite. An outlined or filled star toggles in place. Desktop header sorting and the card sort selector support favorites first or last.
+- Notes have a name, a value with a Copy action, and Markdown content. The Resumes page shows a coming-soon empty state. Upload, viewing and storage remain proposed.
 
-## 3) Applications – Board (Primary workflow)
+## 8. Shared interaction and accessibility
 
-### Columns
+Shared Radix-backed tooltips open on hover/focus. Row action menus use a labeled ellipsis, icons and descriptive items. They open outside table overflow, support arrow keys, selection, Escape and outside dismissal. Destructive items have distinct styling and retain confirmation dialogs. The application status catalog supplies names and tokens for badges, board indicators, transitions, chart legends and chart data in both themes.
 
-Columns represent `State`:
+## 9. User settings and administration
 
-- Interested
-- Applied
-- Screening
-- Interview
-- Rejected
-- Ghosted
-- Trash
+Profile displays email, role and timezone. Settings saves timezone on the user. Export Data downloads selected application, company and event fields as JSON. Check Hot clears stale priority flags. The admin user table/card menu offers Edit user, Set password, Clear data and Delete user. Self-delete is disabled. Creating or editing users and setting passwords use dialogs. UI errors use inline messages or toasts as appropriate.
 
-Each column shows:
+## 10. Implementation gaps
 
-- Column name
-- Count of cards
-- Sort indicator (optional)
-
-### Card content (minimum)
-
-Each application card displays:
-
-- Company name (bold)
-- Job title
-- Application tags (chips)
-- Last moved date (e.g. “Moved 3d ago”)
-- Optional: small icons for job link / notes
-
-Card actions (v0)
-
-- Click card => navigate to Application Detail
-- Drag card => move to another column
-
-### Drag & Drop behavior
-
-- Drag from one column to another updates state:
-  - Optimistic UI update: card moves immediately
-  - POST /applications/:id/move with `toState`
-  - If request fails:
-    - revert card to original column
-    - show toast error
-
-Transition note:
-
-- v0: no prompt for note on drag-drop
-- v0.1: optionally allow “Move w/ note” from card menu
-
-### Sorting within a column
-
-Sort modes (user selectable):
-
-- Updated recently (default): uses application.updatedAt or lastTransitionAt
-- Company name (A→Z)
-- Age in state (oldest first)
-- Applied date (most recent first)
-
-Implementation note:
-
-- Can be client-side sort for v0 if each column payload is small
-- For scale: add sort params to GET /applications
-
-### Board data fetch strategy
-
-Option A (simple v0):
-
-- Load board by fetching all applications and grouping client-side:
-  - GET /applications?view=board
-Option B (more efficient later):
-- Fetch each column:
-  - GET /applications?state=INTERESTED, etc
-
-### Column empty states
-
-- “No applications in this state.”
-- Provide quick action button: “Add application” (opens modal)
-
-### Add application (modal)
-
-Triggered from:
-
-- Board header button
-- Empty column CTA
-
-Fields:
-
-- Company (select existing OR create new inline)
-- Job title (required)
-- Job req URL (optional)
-- Job description (markdown textarea)
-- Initial state: Interested/Applied (default Interested)
-- Application tags (multi-select; optional)
-
-Behavior:
-
-- POST /companies if inline create used
-- POST /applications
-- On success:
-  - card appears in initial column
-  - toast success
-
-## 4) Applications – List (Filtering + sorting)
-
-### Table columns
-
-- Company
-- Job title
-- State
-- Last moved (from transitions)
-- Tags
-- Updated
-
-Row click => Application Detail
-
-### Filters
-
-- Search box (company name + job title)
-- State dropdown (All + each state)
-- Tags multi-select
-- Company dropdown (optional v0.1)
-- “Stale” toggle (optional v0.1):
-  - e.g., Applied > 7 days, Screening > 10 days
-
-### Sorting
-
-- Updated
-- Company
-- State
-- Age in state
-
-Behavior:
-
-- Prefer server-side filtering (query params on GET /applications)
-- Client-side acceptable v0 if dataset is small
-
-### Bulk actions (later)
-
-- bulk tag
-- bulk move to Trash
-
-## 5) Application Detail
-
-### Sections
-
-Header:
-
-- Company name (link to company detail)
-- Job title
-- Current state badge
-- External link button (job req URL)
-
-Tabs or sections below:
-
-1) Description (Markdown render)
-2) Timeline (State transitions)
-3) Events (Important dates)
-4) Tags
-
-### Description (Markdown)
-
-- Render jobDescriptionMd using markdown renderer
-- v0: read-only (edit via “Edit” button)
-- v0.1: inline edit allowed
-
-### Timeline
-
-Displays StateTransition list:
-
-- transitionedAt
-- fromState → toState
-- note (if present)
-- actor (if present)
-
-### Events (Important Dates)
-
-List of ApplicationEvent items:
-
-- type + date/time
-- note
-Actions:
-- Add event (modal)
-- Delete event
-
-### State movement from detail page
-
-- Dropdown “Move to state…”
-- Optional note input (v0.1)
-- Calls POST /applications/:id/move
-
-## 6) Companies
-
-### Companies list
-
-Columns:
-
-- Name
-- Tags
-- Number Applications
-- Updated
-
-Search:
-
-- by company name
-
-Actions:
-
-- Add company
-- Edit company
-- Delete company (confirm)
-
-### Company detail
-
-Header:
-
-- Name + website link
-- Tags (chips + edit)
-
-Applications section:
-
-- list of associated applications (mini table)
-- click through to application detail
-
-## 7) Dashboard
-
-Dashboard contains:
-
-1) State snapshot counts
-2) Sankey chart (flow)
-3) Important dates list
-
-### Snapshot counts
-
-- Cards displaying counts by state
-- Data from GET /dashboard/snapshot
-
-### Sankey
-
-- v0 decision: Sankey is computed for **all time** (no date range selector).
-- Data from GET /dashboard/sankey
-- Chart displays flows between states using link values
-- Clicking a link (optional v0.1) filters applications list by those states
-
-Future:
-
-- Add a boolean to exclude items from Sankey/analytics.
-
-### Important dates
-
-- Default range: next 14 days (configurable)
-- Data from GET /dashboard/important-dates
-- Displays chronological list:
-  - date/time, type, company + job title, note
-
-## 8) Accessibility / UX constraints
-
-- Keyboard navigable tabs
-- Focus states visible (Tailwind default focus ring or similar)
-- Drag/drop has non-DnD fallback:
-  - Card menu “Move to…” for keyboard-only users (v0.1)
-
-## 9) Error handling
-
-- 401 => redirect to /login
-- 403 => “Not allowed”
-- 409 move conflict => toast “Transition not allowed”
-- Network errors => toast + retry suggestion
-
-## 10) Non-goals (v0)
-
-- Job Boards tab (planned)
-- Tag suggestions (planned)
-- Advanced reporting / export
-- Calendar integration
-<!-- stray text removed -->
+The creation form displays a Markdown description input, but the current create flow submits the description only when an existing application is saved. The list's Hot sort always puts hot items first even when ascending is requested. Company count links use a name search, so similarly named companies can share search results. These are existing implementation discrepancies. Proposed workflows are recorded in the [backlog](050-future-features.md).

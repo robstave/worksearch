@@ -15,11 +15,12 @@ function readThemeClass() {
 export function useChartPalette() {
   useSyncExternalStore(subscribe, readThemeClass);
   const style = getComputedStyle(document.documentElement);
-  const color = (token: string) => {
+  const color = (token: string, alpha?: number) => {
     const channels = style.getPropertyValue('--' + token).trim().split(/\s+/);
-    return 'hsl(' + channels.join(',') + ')';
+    return alpha === undefined ? `hsl(${channels.join(',')})` : `hsla(${channels.join(',')},${alpha})`;
   };
   return {
+    color,
     foreground: color('foreground'),
     surface: color('surface-raised'),
     border: color('border'),

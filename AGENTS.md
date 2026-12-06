@@ -1,7 +1,7 @@
 # WorkSearch - AI Agent Context
 
 > This file helps AI assistants understand the project state and continue work.
-> Last updated: 2026-02-19
+> Last updated: 2026-12-05
 
 ## Project Overview
 
@@ -69,9 +69,9 @@ apps/
         SankeyPage.tsx       # State transition Sankey analytics
         HeatmapPage.tsx      # GitHub-style activity heatmap
         SwimlanePage.tsx     # Application timeline swimlane view
-        SettingsPage.tsx     # User settings (placeholder)
-        ProfilePage.tsx      # User profile (placeholder)
-      theme.tsx      # Theme context with dark mode support
+        SettingsPage.tsx     # Saved timezone settings
+        ProfilePage.tsx      # Read-only user profile
+      ThemeProvider.tsx # Persisted light/dark themes
       components/
         ui/          # Reusable UI components (Button, Spinner, etc.)
       lib/
@@ -88,7 +88,7 @@ docs/
 |---------|---------|----------|-------|
 | Auth (login/logout/me) | ✅ | ✅ | Session cookies |
 | Avatar Dropdown | ✅ | ✅ | Color-coded user avatars with menu (Profile/Settings/Display Mode/Admin/Logout) |
-| Theme System | ✅ | ✅ | Dark mode (light mode placeholder) |
+| Theme System | ✅ | ✅ | Persisted light and dark themes |
 | Companies CRUD | ✅ | ✅ | With ownership, star/revisit flags, markdown notes |
 | Company Search | ✅ | ✅ | Filter by name |
 | Company Filters | ✅ | ✅ | Filter by starred or revisit flag |
@@ -104,9 +104,9 @@ docs/
 | Application Detail Page | ✅ | ✅ | Edit all fields including applied date, title, URL, tags, markdown description |
 | Applied Date | ✅ | ✅ | Editable field, auto-set on APPLIED creation, filterable by date |
 | Transition History | ✅ | ✅ | Inline editing of transition dates and notes |
-| Job Boards | ✅ | ✅ | Save job board bookmarks with markdown notes and search |
+| Job Boards | ✅ | ✅ | Bookmarks with Markdown notes, search and sortable favorites |
 | Work Location Type | ✅ | ✅ | REMOTE/ONSITE/HYBRID/CONTRACT with compact badges (R/O/H/C) |
-| Application Flags | ✅ | ✅ | Easy Apply (⚡), Cover Letter (📝), Hot (🔥) checkboxes |
+| Application Flags | ✅ | ✅ | Easy Apply (⚡), Cover Letter (📝), Hot (🔥), Shady (⚠️) and Long Shot (🎯) |
 | Hot Applications | ✅ | ✅ | Fire icon toggle, auto-dated, "Check Hot" cleans stale (>1 month) |
 | Admin User CRUD | ✅ | ✅ | Full admin panel at /admin/users |
 | Sankey Analytics | ✅ | ✅ | State transition flow visualization |
@@ -116,17 +116,15 @@ docs/
 | Event Confirmed/Follow-up | ✅ | ✅ | Confirmed checkbox + auto-create FOLLOWUP event on interactable event types |
 | Responsive Design | ✅ | ✅ | Card layouts for mobile/tablet, tables for desktop (1024px breakpoint) |
 
+For the current route inventory, Resources/Notes, analytics, role behavior and status catalog, see the specs linked below. The API contract is authoritative for request parameters.
+
 ### 🔲 Not Yet Implemented
 
 | Feature | Priority | Notes |
 |---------|----------|-------|
-| Light Mode | Low | Infrastructure exists, needs styling |
-| Settings Page | Low | Placeholder exists |
-| Profile Page | Low | Basic display only |
 | Sorting within columns | Low | By date, company name |
 | Bulk Actions | Low | Multi-select to trash |
 | Export/Import CSV | Low | |
-| E2E Tests | Medium | |
 | Self-Service Password | Medium | User changes own password |
 | Company AI Autofill | Low | LLM-powered company info lookup |
 | Telegram Reminders | Low | Bot integration for interview/follow-up reminders |
@@ -162,7 +160,7 @@ POST   /api/auth/login     { email, password }
 POST   /api/auth/logout
 GET    /api/auth/me
 
-GET    /api/companies      ?search=&starred=&revisit=
+GET    /api/companies      ?search=&filter=star|revisit|all
 POST   /api/companies      { name, website?, notesMd?, star?, revisit? }
 GET    /api/companies/:id
 PATCH  /api/companies/:id  { name?, website?, notesMd?, star?, revisit? }
@@ -170,24 +168,24 @@ DELETE /api/companies/:id
 GET    /api/companies/:id/visits
 POST   /api/companies/:id/visits { note?, status? }
 
-GET    /api/applications   ?state=&search=&sort=&order=&from=&to=
-GET    /api/applications/timeline ?days=30|60|90|365
+GET    /api/applications   ?state=&search=&sort=&order=&appliedDate=
+GET    /api/applications/analytics/timeline ?days=30|60|90|365
 POST   /api/applications   { companyId, jobTitle, jobReqUrl?, initialState? }
 GET    /api/applications/:id
 PATCH  /api/applications/:id { jobTitle?, jobReqUrl?, jobDescriptionMd?, tags?, appliedAt? }
 POST   /api/applications/:id/move { toState, note? }
 DELETE /api/applications/:id
 
-GET    /api/job-boards     ?search=
-POST   /api/job-boards     { name, link?, notesMd? }
+GET    /api/job-boards     ?search=&sort=name|updatedAt|starred&order=asc|desc
+POST   /api/job-boards     { name, link?, notesMd?, starred? }
 GET    /api/job-boards/:id
-PATCH  /api/job-boards/:id { name?, link?, notesMd? }
+PATCH  /api/job-boards/:id { name?, link?, notesMd?, starred? }
 DELETE /api/job-boards/:id
 
 GET    /api/events        ?from=&to=&companyId=&applicationId=&type=
-POST   /api/events        { title, eventType?, scheduledAt?, notesMd?, companyId?, applicationId? }
+POST   /api/events        { title, type?, scheduledAt, notesMd?, companyId?, applicationId? }
 GET    /api/events/:id
-PATCH  /api/events/:id    { title?, eventType?, scheduledAt?, notesMd?, companyId?, applicationId? }
+PATCH  /api/events/:id    { title?, type?, scheduledAt?, notesMd?, companyId?, applicationId? }
 DELETE /api/events/:id
 
 # Admin (requires admin role)

@@ -1,19 +1,21 @@
 import { Link } from 'react-router-dom';
-import type { Company } from '@/api';
+import type { CompanyListItem } from '@/api';
+import { ApplicationStatuses } from './ApplicationStatuses';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DocumentPlusIcon, FlagIcon, PencilIcon, StarIcon, TrashIcon } from './icons';
+import { DocumentPlusIcon, FlagIcon, PencilIcon, StarIcon, TrashIcon } from '@/components/ui/icons';
 
 export type SortField = 'name' | 'applicationCount' | 'createdAt' | 'star' | 'revisit';
 export type Flag = 'star' | 'revisit';
 
 interface Actions {
-  onFlag: (company: Company, flag: Flag) => void;
-  onEdit: (company: Company) => void;
-  onDelete: (company: Company) => void;
+  onFlag: (company: CompanyListItem, flag: Flag) => void;
+  onEdit: (company: CompanyListItem) => void;
+  onDelete: (company: CompanyListItem) => void;
 }
 interface Props extends Actions {
-  companies: Company[];
+  companies: CompanyListItem[];
   sortField: SortField;
   order: 'asc' | 'desc';
   onSort: (field: SortField) => void;
@@ -22,7 +24,7 @@ interface Props extends Actions {
 const iconButton = 'size-10 shrink-0';
 const linkStyle = 'inline-flex min-h-10 max-w-full items-center break-all rounded text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring';
 
-function FlagButton({ company, flag, onFlag }: Pick<Actions, 'onFlag'> & { company: Company; flag: Flag }) {
+function FlagButton({ company, flag, onFlag }: Pick<Actions, 'onFlag'> & { company: CompanyListItem; flag: Flag }) {
   const star = flag === 'star';
   const Icon = star ? StarIcon : FlagIcon;
   const label = star ? 'Star company' : 'Flag for revisit';
@@ -34,25 +36,25 @@ function FlagButton({ company, flag, onFlag }: Pick<Actions, 'onFlag'> & { compa
   );
 }
 
-function EditActions({ company, onEdit, onDelete }: Pick<Actions, 'onEdit' | 'onDelete'> & { company: Company }) {
+function EditActions({ company, onEdit, onDelete }: Pick<Actions, 'onEdit' | 'onDelete'> & { company: CompanyListItem }) {
   return (
-    <>
-      <Button variant="ghost" size="icon" className={iconButton} title="Edit company" aria-label="Edit company" onClick={() => onEdit(company)}><PencilIcon /></Button>
-      <Button asChild variant="ghost" size="icon" className={iconButton}>
-        <Link to="/applications/new" state={{ companyId: company.id, companyName: company.name }} aria-label="New application" title="New application"><DocumentPlusIcon /></Link>
-      </Button>
-      <Button variant="ghost" size="icon" className={iconButton} title="Delete company" aria-label="Delete company" onClick={() => onDelete(company)}><TrashIcon /></Button>
-    </>
+    <RowActions label={`Actions for ${company.name}`}>
+      <RowAction onSelect={() => onEdit(company)}><PencilIcon />Edit company</RowAction>
+      <RowAction asChild>
+        <Link to="/applications/new" state={{ companyId: company.id, companyName: company.name }}><DocumentPlusIcon />New application</Link>
+      </RowAction>
+      <RowAction destructive onSelect={() => onDelete(company)}><TrashIcon />Delete company</RowAction>
+    </RowActions>
   );
 }
 
-function Website({ company }: { company: Company }) {
-  return company.website && <a href={company.website} target="_blank" rel="noopener noreferrer" className={linkStyle}>{company.website.replace(/^https?:\/\//, '')}</a>;
+function Website({ company }: { company: CompanyListItem }) {
+  return company.website && <a href={company.website} target="_blank" rel="noopener noreferrer" title={company.website} className={linkStyle}><span className="truncate">{company.website.replace(/^https?:\/\//, '')}</span></a>;
 }
 
 export function CompanyResults({ companies, sortField, order, onSort, onFlag, onEdit, onDelete }: Props) {
   const fields = [
-    ['name', 'Name'], [null, 'Website'], ['star', 'Starred'], ['revisit', 'Revisit'], ['applicationCount', 'Apps'], [null, 'Actions'],
+    ['name', 'Name'], [null, 'Website'], ['star', 'Starred'], ['revisit', 'Revisit'], ['applicationCount', 'Apps'], [null, 'Application Statuses'], [null, 'Actions'],
   ] as const;
 
   return (
@@ -65,6 +67,7 @@ export function CompanyResults({ companies, sortField, order, onSort, onFlag, on
             <Link className={linkStyle} to={`/applications/list?search=${encodeURIComponent(company.name)}`}>
               {company.applicationCount} application{company.applicationCount !== 1 ? 's' : ''}
             </Link>
+            <ApplicationStatuses applications={company.applicationStatuses} />
             <div className="flex flex-wrap gap-1 border-t pt-2">
               <FlagButton company={company} flag="star" onFlag={onFlag} />
               <FlagButton company={company} flag="revisit" onFlag={onFlag} />
@@ -74,7 +77,12 @@ export function CompanyResults({ companies, sortField, order, onSort, onFlag, on
         ))}
       </div>
       <div className="hidden overflow-x-auto rounded-lg border bg-card text-card-foreground lg:block">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[54rem] table-fixed text-left text-sm">
+          <colgroup>
+            <col className="w-[24%]" /><col className="w-[22%]" />
+            <col className="w-24" /><col className="w-24" /><col className="w-20" />
+            <col /><col className="w-20" />
+          </colgroup>
           <thead className="bg-muted">
             <tr>{fields.map(([field, label]) => (
               <th key={label} scope="col" className="px-3 py-2" aria-sort={field && sortField === field ? (order === 'asc' ? 'ascending' : 'descending') : undefined}>
@@ -85,11 +93,12 @@ export function CompanyResults({ companies, sortField, order, onSort, onFlag, on
           <tbody className="divide-y divide-border">
             {companies.map(company => (
               <tr key={company.id}>
-                <td className="max-w-64 px-3 py-2"><Link className={linkStyle} to={`/companies/${company.id}`}>{company.name}</Link></td>
-                <td className="max-w-56 px-3 py-2">{company.website ? <Website company={company} /> : '—'}</td>
+                <td className="px-3 py-2"><Link title={company.name} className={linkStyle} to={`/companies/${company.id}`}><span className="truncate">{company.name}</span></Link></td>
+                <td className="px-3 py-2">{company.website ? <Website company={company} /> : '—'}</td>
                 <td className="px-3 py-2"><FlagButton company={company} flag="star" onFlag={onFlag} /></td>
                 <td className="px-3 py-2"><FlagButton company={company} flag="revisit" onFlag={onFlag} /></td>
                 <td className="px-3 py-2"><Link className={linkStyle + ' min-w-10 justify-center'} to={`/applications/list?search=${encodeURIComponent(company.name)}`}>{company.applicationCount}</Link></td>
+                <td className="px-3 py-2"><ApplicationStatuses applications={company.applicationStatuses} /></td>
                 <td className="px-3 py-2"><div className="flex gap-1"><EditActions company={company} onEdit={onEdit} onDelete={onDelete} /></div></td>
               </tr>
             ))}

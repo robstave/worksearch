@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateJobBoardDto, UpdateJobBoardDto } from './dto/job-board.dto';
 
@@ -9,10 +10,10 @@ export class JobBoardsService {
   async findAll(
     ownerId: string,
     search?: string,
-    sort: 'name' | 'updatedAt' = 'name',
+    sort: 'name' | 'updatedAt' | 'starred' = 'name',
     order: 'asc' | 'desc' = 'asc',
   ) {
-    const where: any = { ownerId };
+    const where: Prisma.JobBoardWhereInput = { ownerId };
 
     if (search) {
       where.name = { contains: search, mode: 'insensitive' };
@@ -20,7 +21,10 @@ export class JobBoardsService {
 
     const jobBoards = await this.prisma.jobBoard.findMany({
       where,
-      orderBy: { [sort]: order },
+      orderBy:
+        sort === 'starred'
+          ? [{ starred: order }, { name: 'asc' }, { id: 'asc' }]
+          : { [sort]: order },
     });
 
     return {
@@ -28,6 +32,7 @@ export class JobBoardsService {
         id: jb.id,
         name: jb.name,
         link: jb.link,
+        starred: jb.starred,
         notesMd: jb.notesMd,
         createdAt: jb.createdAt.toISOString(),
         updatedAt: jb.updatedAt.toISOString(),
@@ -48,6 +53,7 @@ export class JobBoardsService {
       id: jobBoard.id,
       name: jobBoard.name,
       link: jobBoard.link,
+      starred: jobBoard.starred,
       notesMd: jobBoard.notesMd,
       createdAt: jobBoard.createdAt.toISOString(),
       updatedAt: jobBoard.updatedAt.toISOString(),
@@ -59,6 +65,7 @@ export class JobBoardsService {
       data: {
         ownerId,
         name: dto.name,
+        starred: dto.starred,
         link: dto.link ?? null,
         notesMd: dto.notesMd ?? '',
       },
@@ -68,6 +75,7 @@ export class JobBoardsService {
       id: jobBoard.id,
       name: jobBoard.name,
       link: jobBoard.link,
+      starred: jobBoard.starred,
       notesMd: jobBoard.notesMd,
       createdAt: jobBoard.createdAt.toISOString(),
       updatedAt: jobBoard.updatedAt.toISOString(),
@@ -86,6 +94,7 @@ export class JobBoardsService {
     const updated = await this.prisma.jobBoard.update({
       where: { id },
       data: {
+        ...(dto.starred !== undefined && { starred: dto.starred }),
         ...(dto.name !== undefined && { name: dto.name }),
         ...(dto.link !== undefined && { link: dto.link || null }),
         ...(dto.notesMd !== undefined && { notesMd: dto.notesMd }),
@@ -96,6 +105,7 @@ export class JobBoardsService {
       id: updated.id,
       name: updated.name,
       link: updated.link,
+      starred: updated.starred,
       notesMd: updated.notesMd,
       createdAt: updated.createdAt.toISOString(),
       updatedAt: updated.updatedAt.toISOString(),

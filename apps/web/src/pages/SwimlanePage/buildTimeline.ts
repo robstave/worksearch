@@ -38,7 +38,7 @@ function buildRow(app: SwimlaneApp): { segments: Segment[]; terminal: TerminalIn
     terminal = {
       state: lastT.toState,
       date: new Date(lastT.date),
-      color: STATE_COLORS[lastT.toState] || STATE_COLORS.START,
+      color: STATE_COLORS[lastT.toState],
     };
   }
 
@@ -61,7 +61,7 @@ function buildRow(app: SwimlaneApp): { segments: Segment[]; terminal: TerminalIn
       state: t.toState,
       startDate,
       endDate,
-      color: STATE_COLORS[t.toState] || STATE_COLORS.START,
+      color: STATE_COLORS[t.toState],
     });
   }
 

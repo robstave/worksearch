@@ -5,7 +5,7 @@ import { Skeleton } from './ui/skeleton';
 import { useToast } from './ui/use-toast';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { companiesApi } from '../api';
-import type { Company } from '../api';
+import type { CompanyListItem } from '../api';
 
 interface CompanyTypeaheadProps {
   id?: string;
@@ -19,7 +19,7 @@ export function CompanyTypeahead({ id, value, onChange, initialCompanyName }: Co
   const toast = useToast();
   const revision = useRef(0);
   const [query, setQuery] = useState(initialCompanyName ?? '');
-  const [results, setResults] = useState<Company[]>([]);
+  const [results, setResults] = useState<CompanyListItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [selectedName, setSelectedName] = useState(initialCompanyName ?? '');
   const [loading, setLoading] = useState(false);
@@ -87,7 +87,7 @@ export function CompanyTypeahead({ id, value, onChange, initialCompanyName }: Co
     }, 250);
   };
 
-  const handleSelect = (company: Company) => {
+  const handleSelect = (company: CompanyListItem) => {
     ++revision.current;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     setLoading(false);

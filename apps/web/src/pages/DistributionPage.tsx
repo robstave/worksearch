@@ -1,3 +1,4 @@
+import { WORK_LOCATIONS } from '@/lib/workLocation';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Plot from 'react-plotly.js';
@@ -11,10 +12,7 @@ import { Button } from '@/components/ui/button';
 import { formatApplicationDate } from '@/lib/applicationDate';
 
 const LOCATION_LABELS: Record<string, string> = {
-  REMOTE: 'Remote',
-  HYBRID: 'Hybrid',
-  ONSITE: 'On-site',
-  CONTRACT: 'Contract',
+  ...Object.fromEntries(Object.entries(WORK_LOCATIONS).map(([id, location]) => [id, location.label])),
   UNSPECIFIED: 'Unspecified',
 };
 

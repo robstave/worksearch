@@ -18,7 +18,7 @@ import {
 /** Active-state colors used in the legend (non-terminal only) */
 const ACTIVE_STATE_COLORS = Object.fromEntries(
   Object.entries(STATE_COLORS).filter(
-    ([k]) => !isTerminalState(k) && k !== 'START' && k !== 'INTERESTED' && k !== 'TRASH',
+    ([k]) => !isTerminalState(k) && k !== 'INTERESTED',
   ),
 );
 

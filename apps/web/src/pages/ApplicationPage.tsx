@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatApplicationDate } from '@/lib/applicationDate';
-import { STATE_CLASSES } from '@/lib/stateColors';
+import { STATE_CLASSES, STATE_LABELS } from '@/lib/stateColors';
 import { ApplicationFields } from './ApplicationPage/ApplicationFields';
 import { TransitionHistory } from './ApplicationPage/TransitionHistory';
 import { makeDraft, getJobPostingHref, type ApplicationDraft } from './ApplicationPage/applicationDraft';
@@ -147,7 +147,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
       }
       await applicationsApi.move(application.id, toState, { transitionedAt });
       onRefresh(await applicationsApi.get(application.id));
-    }, `Moved to ${toState}.`, 'Failed to move application');
+    }, `Moved to ${STATE_LABELS[toState]}.`, 'Failed to move application');
   }
 
   async function reset() {
@@ -180,7 +180,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
             ? <Link className="inline-block min-h-10 hover:underline focus-visible:outline-ring" to={`/companies/${application.company.id}`}>{application.company.name}</Link>
             : 'New Application'}>
             {application && <div className="flex flex-wrap items-center gap-2">
-              <Badge className={STATE_CLASSES[application.currentState]}>{application.currentState}</Badge>
+              <Badge className={STATE_CLASSES[application.currentState]}>{STATE_LABELS[application.currentState]}</Badge>
               {application.appliedAt && <span className="text-sm text-muted-foreground">Applied {formatApplicationDate(application.appliedAt)}</span>}
             </div>}
           </PageHeader>
@@ -194,7 +194,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
         {moves.length > 0 && <fieldset className="mt-6 flex flex-wrap gap-2">
           <legend className="mb-2 text-sm font-medium">Move to</legend>
           {moves.map(state => <Button key={state} variant="outline" className={`min-h-10 hover:opacity-80 ${STATE_CLASSES[state]}`}
-            disabled={saving} onClick={() => move(state)}>{state}</Button>)}
+            disabled={saving} onClick={() => move(state)}>{STATE_LABELS[state]}</Button>)}
         </fieldset>}
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
           {application && <Button className="min-h-10" variant="destructive" onClick={remove} disabled={saving}>Delete Application</Button>}

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { STATE_CLASSES } from '@/lib/stateColors';
+import { STATE_CLASSES, STATE_LABELS } from '@/lib/stateColors';
 
 type Transition = ApplicationDetail['transitions'][number];
 interface HistoryProps {
@@ -48,10 +48,10 @@ export function TransitionHistory({ application, saving, onReset, onSave }: Hist
                   <time className="text-sm text-muted-foreground" dateTime={t.transitionedAt}>{new Date(t.transitionedAt).toLocaleString()}</time>
                   <div className="flex flex-wrap items-center gap-2">
                     {t.fromState && <>
-                      <Badge className={STATE_CLASSES[t.fromState]}>{t.fromState}</Badge>
+                      <Badge className={STATE_CLASSES[t.fromState]}>{STATE_LABELS[t.fromState]}</Badge>
                       <span aria-label="to">→</span>
                     </>}
-                    <Badge className={STATE_CLASSES[t.toState]}>{t.toState}</Badge>
+                    <Badge className={STATE_CLASSES[t.toState]}>{STATE_LABELS[t.toState]}</Badge>
                   </div>
                   {t.note && editing !== t.id && <p className="wrap-anywhere text-sm">{t.note}</p>}
                 </div>

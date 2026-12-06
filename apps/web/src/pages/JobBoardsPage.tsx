@@ -1,8 +1,33 @@
+import { useState } from 'react';
+import { StarIcon } from '@/components/ui/icons';
+import { useToast } from '@/components/ui/use-toast';
 import ReactMarkdown from 'react-markdown';
 import { jobBoardsApi, type JobBoard } from '../api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ResourceList } from './ResourcesLayout/ResourceList';
+
+function StarButton({ board, onSaved }: { board: JobBoard; onSaved: (board: JobBoard) => void }) {
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+  const label = `Star ${board.name}`;
+  return (
+    <Button variant="ghost" size="icon" className={board.starred ? 'size-10 text-warning' : 'size-10 text-muted-foreground'}
+      aria-label={label} title={label} aria-pressed={board.starred} disabled={saving} onClick={async event => {
+        event.stopPropagation();
+        setSaving(true);
+        try {
+          onSaved(await jobBoardsApi.update(board.id, { starred: !board.starred }));
+        } catch (error) {
+          toast(error instanceof Error ? error.message : 'Failed to update favorite', 'destructive');
+        } finally {
+          setSaving(false);
+        }
+      }}>
+      <StarIcon filled={board.starred} />
+    </Button>
+  );
+}
 
 function JobBoardNotes({ name, notes }: { name: string; notes: string }) {
   if (!notes.trim()) return null;
@@ -26,9 +51,10 @@ function JobBoardNotes({ name, notes }: { name: string; notes: string }) {
 }
 
 export function JobBoardsPage() {
-  return <ResourceList<JobBoard> title="Job Boards" singular="Job Board" basePath="/job-boards" list={jobBoardsApi.list}
+  return <ResourceList<JobBoard, 'starred'> title="Job Boards" singular="Job Board" basePath="/job-boards" list={jobBoardsApi.list}
     columns={[
-      { title: 'Link', width: 'w-[34%]', render: board => board.link && (
+      { title: 'Starred', width: 'w-24', sort: 'starred', render: (board, onSaved) => <StarButton board={board} onSaved={onSaved} /> },
+      { title: 'Link', width: 'w-[26%]', render: board => board.link && (
         <a href={board.link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 max-w-full items-center text-primary hover:underline">
           <span className="truncate">{board.link}</span>
         </a>

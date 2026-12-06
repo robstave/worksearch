@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { companiesApi, type Company } from '@/api';
+import { companiesApi, type CompanyListItem } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -19,10 +19,10 @@ type Filter = 'star' | 'revisit' | '';
 export function CompaniesPage() {
   const toast = useToast();
   const { requestConfirmation, confirmationDialog } = useConfirmDialog();
-  const [companies, setCompanies] = useState<Company[]>([]);
+  const [companies, setCompanies] = useState<CompanyListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [editing, setEditing] = useState<Company | null>(null);
+  const [editing, setEditing] = useState<CompanyListItem | null>(null);
   const [name, setName] = useState('');
   const [website, setWebsite] = useState('');
   const [saving, setSaving] = useState(false);
@@ -57,7 +57,7 @@ export function CompaniesPage() {
     setPage(1);
   }
 
-  async function toggleFlag(company: Company, flag: Flag) {
+  async function toggleFlag(company: CompanyListItem, flag: Flag) {
     const next = !company[flag];
     try {
       await companiesApi.update(company.id, { [flag]: next });
@@ -66,7 +66,7 @@ export function CompaniesPage() {
     } catch (err) { toast(err instanceof Error ? err.message : 'Failed to update company', 'destructive'); }
   }
 
-  function edit(company: Company) {
+  function edit(company: CompanyListItem) {
     setName(company.name);
     setWebsite(company.website || '');
     setEditing(company);
@@ -89,7 +89,7 @@ export function CompaniesPage() {
     finally { setSaving(false); }
   }
 
-  async function remove(company: Company) {
+  async function remove(company: CompanyListItem) {
     if (!await requestConfirmation({ title: `Delete ${company.name}?`, description: 'This will also delete all applications for this company.' })) return;
     try {
       await companiesApi.delete(company.id);

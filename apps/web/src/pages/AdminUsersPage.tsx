@@ -4,6 +4,8 @@ import { useAuth } from '@/auth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { RowActions, RowAction } from '@/components/ui/row-actions';
+import { PencilIcon, TrashIcon } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -62,12 +64,12 @@ export function AdminUsersPage() {
   }
 
   function actions(user: AdminUser) {
-    return <div className="flex flex-wrap gap-1">
-      <Button variant="outline" className="min-h-10" onClick={() => setEditor({ mode: 'edit', user })}>Edit</Button>
-      <Button variant="outline" className="min-h-10" onClick={() => setEditor({ mode: 'password', user })}>Set password</Button>
-      <Button variant="outline" className="min-h-10" onClick={() => clearData(user)}>Clear data</Button>
-      <Button variant="destructive" className="min-h-10" disabled={user.id === currentUser?.id} onClick={() => deleteUser(user)}>Delete</Button>
-    </div>;
+    return <RowActions label={`Actions for ${user.email}`}>
+      <RowAction onSelect={() => setEditor({ mode: 'edit', user })}><PencilIcon />Edit user</RowAction>
+      <RowAction onSelect={() => setEditor({ mode: 'password', user })}><span aria-hidden="true">⚿</span>Set password</RowAction>
+      <RowAction destructive onSelect={() => clearData(user)}><TrashIcon />Clear data</RowAction>
+      <RowAction destructive disabled={user.id === currentUser?.id} onSelect={() => deleteUser(user)}><TrashIcon />Delete user</RowAction>
+    </RowActions>;
   }
 
   const roleBadge = (user: AdminUser) => <Badge variant={user.role === 'admin' ? 'destructive' : user.role === 'aiuser' ? 'info' : 'secondary'}>{user.role}</Badge>;

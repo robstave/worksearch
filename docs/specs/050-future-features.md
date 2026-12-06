@@ -122,111 +122,19 @@ Include a "confidence" field for each item: "high", "medium", or "low".
 
 ---
 
-## Other Future Features (Backlog)
+## Other proposed work
 
-### Events/Notes on Applications
-- ~~Timestamped notes/events attached to applications~~
-- ~~Track phone screens, interviews, follow-ups~~
-- **Implemented** — see Calendar (`/calendar`) and Events (`/events/:id`)
+- Resume upload, viewing and storage. A placeholder exists under Resources.
+- Inline company creation from the application editor. Today the typeahead selects existing companies and the company editor offers Save & Add Application.
+- User-selectable sorting within Kanban columns and touch drag improvements.
+- Bulk tagging, moving and trashing from the applications list.
+- CSV import/export, JSON restore and a complete backup/export format. The avatar menu already downloads selected fields as JSON.
+- Self-service password changes. Administrators can set a user's password.
+- Additional tag-management endpoints, age-in-state sorting and more detailed reporting.
 
-### State Transition History
-- ~~Show full history of state changes in application detail view~~
-- ~~Display who made the transition and when~~
-- **Implemented** — inline editing of transition dates and notes on ApplicationPage
+## Previously proposed features now available
 
-### Event Confirmed + Follow-up — ✅ Implemented
-
-- A `confirmed` boolean on calendar events for types that warrant a reply: `SCREENING`, `INTERVIEW`, `TECH_SCREENING`, `CALL`
-- On those event types, a "Schedule follow-up" checkbox is shown in the event form; when checked, a `FOLLOWUP` event is automatically created 1 week after the original event (the follow-up date is adjustable before saving)
-- Confirmed status is shown as a visual indicator (✓) in the calendar upcoming events list next to the event title
-
-### Inline Company Creation
-- "Add new company" option in application creation modal
-- Avoid context switching to Companies page
-
-### Column Sorting
-- Sort applications within board columns by date, company name, etc.
-
-### Bulk Actions
-- Multi-select applications in list view
-- Bulk move to state, bulk trash
-
-### CSV Import/Export
-- Export applications to CSV
-- Import applications from CSV (with validation)
-
-### Mobile Optimization
-- Improve mobile responsiveness for board view
-- Touch-friendly drag-and-drop
-
----
-
-## Status: ✅ Implemented
-
-### Activity Heatmap (`/analytics/heatmap`)
-
-GitHub-style contribution heatmap showing application activity over the past year. Each cell represents a day; color intensity reflects the number of applications. Hover tooltip shows date, count, and company names.
-
-### Application Swimlane / Timeline (`/analytics/timeline`)
-
-Horizontal Gantt-style chart showing each application as a row with colored segments representing time spent in each state. Terminal states (Rejected, Ghosted, Accepted, etc.) are marked with an icon. Filter and scroll to explore the full history.
-
-### Calendar / Events (`/calendar`, `/events/:id`)
-
-Full monthly calendar view showing scheduled events. Events have typed categories (Interview, Screening, Tech Screening, Call, Follow-up, Deadline, Todo, Meetup, Other) with color coding. Full CRUD for events, linkable to a Company or Application.
-
-### User Administration (Admin Panel)
-
-**Implemented in v0.1**
-
-Admin users can manage all users in the system.
-
-#### Roles
-
-| Role | Description |
-|------|-------------|
-| `admin` | Full access: all user features + admin panel (user CRUD) |
-| `aiuser` | All user features + AI-powered features (autofill, etc.) |
-| `user` | Standard access: companies, applications, job boards |
-
-#### API Endpoints
-
-```
-GET    /api/admin/users           # List all users
-GET    /api/admin/users/:id       # Get user details
-POST   /api/admin/users           # Create user { email, password, role? }
-PATCH  /api/admin/users/:id       # Update user { email?, role? }
-POST   /api/admin/users/:id/set-password  # Set password { password }
-DELETE /api/admin/users/:id       # Delete user and all their data
-POST   /api/admin/users/:id/clear-data    # Clear user's data (keep account)
-```
-
-All endpoints require `admin` role. Returns 403 Forbidden for non-admins.
-
-#### Response Format
-
-```json
-{
-  "id": "cuid...",
-  "email": "user@example.com",
-  "role": "user",
-  "createdAt": "2026-01-29T...",
-  "updatedAt": "2026-01-29T...",
-  "companiesCount": 5,
-  "applicationsCount": 12,
-  "jobBoardsCount": 3
-}
-```
-
-#### Admin UI (Implemented)
-
-- Admin Users page at `/admin/users`
-- Table with all users: email, role, created, data counts
-- Actions: Edit, Set Password, Clear Data, Delete
-- Confirmation dialogs for destructive actions
-- Password requirements: minimum 6 characters
-- Admin-only nav link (red accent color)
----
+Calendar CRUD, confirmation and optional follow-ups, editable transition history, the heatmap, swimlane, distribution analytics, both display modes, saved timezone, user administration and searchable resources are implemented. Current behavior and limitations are documented in the [UI spec](030-ui-spec.md) and [API contract](020-api-contract.md).
 
 ## Telegram Integration (Future)
 
@@ -252,4 +160,4 @@ Send proactive reminders via a Telegram bot to alert the user about:
 
 ### Priority
 
-**Low** — infrastructure groundwork exists (NestJS scheduler is already available via `@nestjs/schedule`).
+**Low**. The current API has no reminder scheduler or Telegram integration.

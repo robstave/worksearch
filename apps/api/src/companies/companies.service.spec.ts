@@ -14,11 +14,27 @@ describe('CompaniesService', () => {
     createdAt: new Date('2025-01-01'),
     updatedAt: new Date('2025-01-01'),
     tags: [],
-    _count: { apps: 2 },
+    apps: [
+      {
+        id: 'a',
+        jobTitle: 'Engineer',
+        currentState: 'APPLIED',
+        appliedAt: new Date('2025-01-01'),
+        transitions: [{ transitionedAt: new Date('2025-01-02') }],
+      },
+      {
+        id: 'b',
+        jobTitle: 'Designer',
+        currentState: 'APPLIED',
+        appliedAt: null,
+        transitions: [],
+      },
+    ],
   };
 
   const mockPrismaService = {
     company: {
+      count: jest.fn().mockResolvedValue(1),
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -55,6 +71,22 @@ describe('CompaniesService', () => {
         website: 'https://test.com',
         tags: [],
         applicationCount: 2,
+        applicationStatuses: [
+          {
+            id: 'a',
+            jobTitle: 'Engineer',
+            currentState: 'APPLIED',
+            appliedAt: '2025-01-01T00:00:00.000Z',
+            lastTransitionAt: '2025-01-02T00:00:00.000Z',
+          },
+          {
+            id: 'b',
+            jobTitle: 'Designer',
+            currentState: 'APPLIED',
+            appliedAt: null,
+            lastTransitionAt: null,
+          },
+        ],
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });

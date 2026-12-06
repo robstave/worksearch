@@ -1,3 +1,4 @@
+import { WORK_LOCATIONS } from '@/lib/workLocation';
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import type { ApplicationDetail, WorkLocationType } from '@/api';
@@ -101,10 +102,7 @@ export function ApplicationFields({ draft, update, application, companyName, sav
         <Select id="work-location" className="min-h-10" value={draft.workLocation}
           onChange={e => update('workLocation', e.target.value as WorkLocationType | '')}>
           <option value="">Not specified</option>
-          <option value="REMOTE">Remote</option>
-          <option value="ONSITE">On-site</option>
-          <option value="HYBRID">Hybrid</option>
-          <option value="CONTRACT">Contract</option>
+          {Object.entries(WORK_LOCATIONS).map(([id, location]) => <option key={id} value={id}>{location.label}</option>)}
         </Select>
       </div>
       <fieldset className="flex flex-wrap gap-x-5 gap-y-1">

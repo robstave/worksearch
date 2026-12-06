@@ -1,202 +1,49 @@
 # 010 - Domain Model
 
-## 1) Tenancy / Ownership
-
-This system supports multiple users. Data is isolated by ownership.
-
-- Company.ownerUserId
-- Application.ownerUserId
-- Tags are also owned (CompanyTag.ownerUserId, ApplicationTag.ownerUserId)
-
-**Rule:** Non-admin users can only read/write rows where `ownerUserId == currentUser.id`.
-
-Admins:
-
-- Can manage users
-- Can optionally view all data (v0 decision: admin can view all; enforcement happens in API)
-
-## 2) Application Pipeline (State Machine)
-
-### States
-
-- INTERESTED
-- APPLIED
-- SCREENING
-- INTERVIEW
-- OFFER
-- ACCEPTED (terminal)
-- REJECTED (terminal)
-- GHOSTED (terminal)
-- TRASH (terminal)
-
-### Allowed transitions (default)
-
-The API should generally enforce these transitions.
-
-- INTERESTED → APPLIED | TRASH
-- APPLIED → SCREENING | REJECTED | GHOSTED | TRASH
-- SCREENING → INTERVIEW | REJECTED | GHOSTED | TRASH
-- INTERVIEW → OFFER | REJECTED | GHOSTED | TRASH
-- OFFER → ACCEPTED | REJECTED | GHOSTED
-
-### Notes
-
-- v0 may allow “admin override” to move to any state.
-- Terminal states should not transition out by default (unless admin override).
-
-## 3) Entities
-
-### User
-
-Represents a person who can log in.
-
-Key fields:
-
-- id
-- email (unique)
-- passwordHash (bcrypt)
-- role: admin | user
-- createdAt/updatedAt
-
-### Company
-
-Represents an organization.
-
-Key fields:
-
-- id
-- ownerUserId
-- name (unique per owner)
-- website (optional)
-- createdAt/updatedAt
-
-Relationships:
-
-- has many Applications
-- has many CompanyTags (via mapping)
-
-### Application
-
-Represents one attempt to apply to a role at a company.
-A company may have multiple applications over time.
-
-Key fields:
-
-- id
-- ownerUserId
-- companyId
-- jobTitle
-- jobReqUrl (optional)
-- jobDescriptionMd (markdown string)
-- currentState (enum)
-- createdAt/updatedAt
-
-Relationships:
-
-- belongs to Company
-- has many StateTransitions (audit trail)
-- has many ApplicationTags (via mapping)
-- has many ApplicationEvents
-
-### StateTransition (append-only audit log)
-
-Every state change creates a transition row.
-
-Key fields:
-
-- id
-- applicationId
-- fromState (nullable only for initial creation if desired)
-- toState
-- transitionedAt
-- note (optional)
-- actorUserId (nullable for system actions)
-
-Rules:
-
-- Append-only (no updates/deletes in normal operation)
-- Source of truth for Sankey + flow analytics
-
-### Tags
-
-Two independent tag namespaces.
-
-#### CompanyTag
-
-Tags that describe the company (e.g., ".net shop", "fintech").
-
-- id
-- ownerUserId
-- name (unique per owner)
-
-#### ApplicationTag
-
-Tags that describe the role/application (e.g., "golang", "staff", "hybrid").
-
-- id
-- ownerUserId
-- name (unique per owner)
-
-#### Mapping tables
-
-- CompanyTagMap(companyId, tagId)
-- ApplicationTagMap(applicationId, tagId)
-
-Rules:
-
-- Mapping is unique per pair
-- Tag application/removal is idempotent
-
-### Event (calendar events)
-
-Represents a scheduled or past event, optionally tied to a Company or Application.
-
-Fields:
-
-- id (cuid)
-- ownerId (User reference)
-- title
-- type: `SCREENING` | `INTERVIEW` | `TECH_SCREENING` | `TODO` | `MEETUP` | `FOLLOWUP` | `CALL` | `DEADLINE` | `NONE` | `OTHER`
-- scheduledAt (timestamp)
-- notesMd (markdown text)
-- confirmed (boolean, default false) — whether the event has been confirmed/replied to (applicable to `SCREENING`, `INTERVIEW`, `TECH_SCREENING`, `CALL`)
-- companyId? (optional Company reference)
-- applicationId? (optional Application reference)
-- createdAt, updatedAt
-
-Rules:
-
-- Events are editable/deletable (unlike StateTransitions)
-- Creating an event with a confirmable type and the "schedule follow-up" option checked automatically creates a linked `FOLLOWUP` event 1 week later
-
-### JobBoard
-
-Represents a saved job board or search bookmark (e.g., LinkedIn, Indeed, Glassdoor).
-Useful for organizing frequently used job search links and related notes.
-
-Key fields:
-
-- id
-- ownerUserId
-- name (e.g., "LinkedIn Jobs", "Indeed Software Engineer")
-- link (optional - main URL for the job board/search)
-- notesMd (markdown - for sub-links, saved searches, notes)
-- createdAt/updatedAt
-
-Rules:
-
-- Simple CRUD, no relationships to other entities
-- Notes support markdown for rich content with multiple links
-
-## 4) Derived/Computed Concepts
-
-### Age in state
-
-`now - lastTransitionAt` where lastTransitionAt is the most recent StateTransition for the Application.
-If no transitions exist, use Application.createdAt.
-
-### Applied date (derived)
-
-The first transition into APPLIED, or the timestamp of creation if created with initialState=APPLIED.
-
-Computed by grouping StateTransition rows within a time range by (fromState, toState).
+## 1. Tenancy and ownership
+
+A User has a unique email, bcrypt password hash, role (`user`, `aiuser` or `admin`) and time zone (default `America/New_York`). Companies, applications, calendar events, notes, job boards and tag namespaces carry `ownerId`. Related visits and transitions are accessed through their parent. Administrative user actions have separate role checks. Ordinary lists remain scoped to the current user for every role.
+
+## 2. Application pipeline
+
+The identifier is stored in PostgreSQL and returned by the API. The web catalog in `apps/web/src/lib/stateColors.ts` supplies labels, distinct company-badge letters and theme tokens. Tokens resolve against the active theme in `index.css`. The three interview rounds use consecutive letters.
+
+| Identifier | Display name | Letter | Color token | Allowed next states |
+| --- | --- | --- | --- | --- |
+| INTERESTED | Interested | I | info | Applied, Trash |
+| APPLIED | Applied | P | warning | Screening, Rejected, Ghosted, Trash |
+| SCREENING | Screening | S | primary | Interview, Rejected, Ghosted, Trash |
+| INTERVIEW | Interview | A | info | Interview 2, Offer, Rejected, Ghosted, Trash |
+| INTERVIEW_2 | Interview 2 | B | info | Interview 3, Offer, Rejected, Ghosted, Trash |
+| INTERVIEW_3 | Interview 3 | C | info | Offer, Rejected, Ghosted, Trash |
+| OFFER | Offer | O | success | Accepted, Declined, Rejected, Ghosted |
+| ACCEPTED | Accepted | Y | success | Terminal |
+| DECLINED | Declined | D | warning | Terminal |
+| REJECTED | Rejected | R | destructive | Terminal |
+| GHOSTED | Ghosted | G | secondary | Terminal |
+| TRASH | Trash | T | muted | Terminal |
+
+The UI creates Interested or Applied applications. Each creation records an initial transition with a null source. A move validates the destination, records the transition and updates the application. Reset restores the earliest transition's state and removes later history. Permanent deletion is a separate operation.
+
+## 3. Entities
+
+| Entity | Stored data and relationships |
+| --- | --- |
+| Company | Name unique per owner, optional website, Markdown notes, star and revisit flags, timestamps. Has applications, visits and company tag mappings. |
+| CompanyVisit | Company, visit timestamp, optional note and status. |
+| Application | One role at one company. Job title, optional posting URL and free-text salary range, Markdown description, string tags, current state, work location, flags, applied date and timestamps. |
+| StateTransition | Application, source/destination, transition timestamp, optional note and actor. Users can edit the date and note. |
+| Event | Owner, title, type, scheduled time, Markdown notes, confirmed flag and optional company/application. Deleting a linked company/application clears the calendar reference. Calendar events are distinct from the older ApplicationEvent relation on application detail. |
+| JobBoard | Owner, name, optional link, Markdown notes, timestamps and `starred Boolean @default(false)`. Existing bookmarks receive false on migration. |
+| Note | Owner, name, optional copyable value, Markdown notes and timestamps. |
+| Tags | CompanyTag, ApplicationTag and their mapping tables exist. The current application editor saves its tags in Application.tagsList. |
+
+Deleting a company cascades to its applications and visits. Deleting an application cascades to its transitions. Deleting the user cascades to owned records.
+
+## 4. Dates, types and flags
+
+- `appliedAt` is a stored, editable date. Creating or first moving into Applied sets it if omitted. Date-only inputs retain their calendar day in list and badge displays.
+- `lastTransitionAt` is the maximum recorded transition timestamp. It can be null. Updating the title, notes or Hot flag does not constitute a status update.
+- Work location is nullable, with a schema default of Hybrid. Compact badges use **R** Remote (`REMOTE`), **O** On-site (`ONSITE`), **H** Hybrid (`HYBRID`) and **C** Contract (`CONTRACT`).
+- Easy Apply, Cover Letter, Shady, Long Shot and Hot are independent booleans. The list's priority control shows Hot first, then Shady, then Long Shot, then a plus. Activating it toggles Hot only. Turning Hot on stamps `hotDate`. Turning it off clears that date. Check Hot clears flags older than one calendar month.
+- Calendar types are Screening, Interview, Tech Screening, Todo, Meetup, Follow-up, Call, Deadline, None and Other. The event form offers confirmation and a separate follow-up for Screening, Interview, Tech Screening and Call. A follow-up inherits the links and defaults to seven days later.

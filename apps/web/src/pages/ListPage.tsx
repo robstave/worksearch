@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useToast } from '@/components/ui/use-toast';
 import { formatApplicationDate } from '@/lib/applicationDate';
+import { stateEntries } from '@/lib/stateColors';
 import { ApplicationActivity } from './ListPage/ApplicationActivity';
 import { ApplicationResults, type SortField } from './ListPage/ApplicationResults';
 
@@ -155,15 +156,7 @@ export function ListPage() {
           className="min-h-10"
         >
           <option value="">All States</option>
-          <option value="INTERESTED">Interested</option>
-          <option value="APPLIED">Applied</option>
-          <option value="SCREENING">Screening</option>
-          <option value="INTERVIEW">Interview</option>
-          <option value="OFFER">Offer</option>
-          <option value="ACCEPTED">Accepted</option>
-          <option value="REJECTED">Rejected</option>
-          <option value="GHOSTED">Ghosted</option>
-          <option value="TRASH">Trash</option>
+          {stateEntries.map(([id, state]) => <option key={id} value={id}>{state.label}</option>)}
         </Select>
       </div>
 

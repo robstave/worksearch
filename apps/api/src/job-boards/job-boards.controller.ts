@@ -23,10 +23,15 @@ export class JobBoardsController {
   findAll(
     @Req() req: any,
     @Query('search') search?: string,
-    @Query('sort') sort?: 'name' | 'updatedAt',
+    @Query('sort') sort?: 'name' | 'updatedAt' | 'starred',
     @Query('order') order?: 'asc' | 'desc',
   ) {
-    return this.jobBoardsService.findAll(req.session.userId, search, sort, order);
+    return this.jobBoardsService.findAll(
+      req.session.userId,
+      search,
+      sort,
+      order,
+    );
   }
 
   @Get(':id')

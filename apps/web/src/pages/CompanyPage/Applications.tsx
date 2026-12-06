@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatApplicationDate } from '@/lib/applicationDate';
-import { STATE_CLASSES } from '@/lib/stateColors';
+import { STATE_CLASSES, STATE_LABELS } from '@/lib/stateColors';
 
 export function Applications({ company, toggleHot }: { company: CompanyDetail; toggleHot: (app: CompanyDetail['applications'][number]) => void }) {
   const state = { companyId: company.id, companyName: company.name };
@@ -29,7 +29,7 @@ export function Applications({ company, toggleHot }: { company: CompanyDetail; t
             </Button>
             <Link to={`/applications/${app.id}`} className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center justify-between gap-2 rounded focus-visible:outline-2 focus-visible:outline-ring">
               <span className="min-w-0 break-words font-medium">{app.jobTitle}{app.appliedAt && <span className="block text-xs text-muted-foreground">Applied: {formatApplicationDate(app.appliedAt)}</span>}</span>
-              <Badge className={STATE_CLASSES[app.currentState]}>{app.currentState}</Badge>
+              <Badge className={STATE_CLASSES[app.currentState]}>{STATE_LABELS[app.currentState]}</Badge>
             </Link>
           </li>
         ))}</ul>

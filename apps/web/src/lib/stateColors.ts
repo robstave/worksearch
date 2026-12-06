@@ -1,62 +1,41 @@
 import type { AppState } from '../api';
 
-export const STATE_CLASSES: Record<AppState, string> = {
-  INTERESTED: 'bg-info text-info-foreground',
-  APPLIED: 'bg-warning text-warning-foreground',
-  SCREENING: 'bg-primary text-primary-foreground',
-  INTERVIEW: 'bg-info text-info-foreground',
-  INTERVIEW_2: 'bg-info text-info-foreground',
-  INTERVIEW_3: 'bg-info text-info-foreground',
-  OFFER: 'bg-success text-success-foreground',
-  ACCEPTED: 'bg-success text-success-foreground',
-  DECLINED: 'bg-warning text-warning-foreground',
-  REJECTED: 'bg-destructive text-destructive-foreground',
-  GHOSTED: 'bg-secondary text-secondary-foreground',
-  TRASH: 'bg-muted text-muted-foreground',
+export const APPLICATION_STATES = {
+  INTERESTED: { label: 'Interested', letter: 'I', token: 'info' },
+  APPLIED: { label: 'Applied', letter: 'P', token: 'warning' },
+  SCREENING: { label: 'Screening', letter: 'S', token: 'primary' },
+  INTERVIEW: { label: 'Interview', letter: 'A', token: 'info' },
+  INTERVIEW_2: { label: 'Interview 2', letter: 'B', token: 'info' },
+  INTERVIEW_3: { label: 'Interview 3', letter: 'C', token: 'info' },
+  OFFER: { label: 'Offer', letter: 'O', token: 'success' },
+  ACCEPTED: { label: 'Accepted', letter: 'Y', token: 'success' },
+  DECLINED: { label: 'Declined', letter: 'D', token: 'warning' },
+  REJECTED: { label: 'Rejected', letter: 'R', token: 'destructive' },
+  GHOSTED: { label: 'Ghosted', letter: 'G', token: 'secondary' },
+  TRASH: { label: 'Trash', letter: 'T', token: 'muted' },
+} as const satisfies Record<AppState, { label: string; letter: string; token: string }>;
+
+const toneClasses = {
+  info: 'bg-info text-info-foreground',
+  warning: 'bg-warning text-warning-foreground',
+  primary: 'bg-primary text-primary-foreground',
+  success: 'bg-success text-success-foreground',
+  destructive: 'bg-destructive text-destructive-foreground',
+  secondary: 'bg-secondary text-secondary-foreground',
+  muted: 'bg-muted text-muted-foreground',
 };
 
-// Plotly requires literal colors, including for translucent Sankey links.
-/**
- * Shared application state colors, labels, and helpers.
- * Used by Sankey, Swimlane, and other analytics pages.
- */
-
-export const STATE_COLORS: Record<string, string> = {
-  START: '#6b7280',
-  INTERESTED: '#3b82f6',
-  APPLIED: '#eab308',
-  SCREENING: '#a855f7',
-  INTERVIEW: '#22c55e',
-  INTERVIEW_2: '#16a34a',
-  INTERVIEW_3: '#15803d',
-  OFFER: '#10b981',
-  ACCEPTED: '#14b8a6',
-  DECLINED: '#f97316',
-  REJECTED: '#ef4444',
-  GHOSTED: '#9ca3af',
-  TRASH: '#374151',
-};
-
-export const STATE_LABELS: Record<string, string> = {
-  INTERESTED: 'Interested',
-  APPLIED: 'Applied',
-  SCREENING: 'Screening',
-  INTERVIEW: 'Interview',
-  INTERVIEW_2: 'Interview 2',
-  INTERVIEW_3: 'Interview 3',
-  OFFER: 'Offer',
-  ACCEPTED: 'Accepted',
-  DECLINED: 'Declined',
-  REJECTED: 'Rejected',
-  GHOSTED: 'Ghosted',
-  TRASH: 'Trash',
-};
+export const stateEntries = Object.entries(APPLICATION_STATES);
+export const STATE_CLASSES = Object.fromEntries(stateEntries.map(([id, state]) => [id, toneClasses[state.token]]));
+export const STATE_LABELS = Object.fromEntries(stateEntries.map(([id, state]) => [id, state.label]));
+export const STATE_COLORS = Object.fromEntries(stateEntries.map(([id, state]) => [id, `hsl(var(--${state.token}))`]));
 
 export const TERMINAL_STATES = [
   'ACCEPTED',
   'DECLINED',
   'REJECTED',
   'GHOSTED',
+  'TRASH',
 ] as const;
 
 export function isTerminalState(state: string): boolean {
@@ -68,8 +47,8 @@ export const TERMINAL_MARKERS: Record<
   string,
   { symbol: string; label: string }
 > = {
-  REJECTED: { symbol: '✗', label: 'Rejected' },
-  GHOSTED: { symbol: '👻', label: 'Ghosted' },
-  DECLINED: { symbol: '✗', label: 'Declined' },
-  ACCEPTED: { symbol: '✓', label: 'Accepted' },
+  REJECTED: { symbol: '✗', label: APPLICATION_STATES.REJECTED.label },
+  GHOSTED: { symbol: '👻', label: APPLICATION_STATES.GHOSTED.label },
+  DECLINED: { symbol: '✗', label: APPLICATION_STATES.DECLINED.label },
+  ACCEPTED: { symbol: '✓', label: APPLICATION_STATES.ACCEPTED.label },
 };

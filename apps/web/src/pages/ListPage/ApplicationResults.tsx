@@ -1,3 +1,4 @@
+import { WorkLocationBadge } from '@/components/WorkLocationBadge';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Application } from '@/api';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
 import { formatApplicationDate } from '@/lib/applicationDate';
-import { STATE_CLASSES } from '@/lib/stateColors';
+import { STATE_CLASSES, STATE_LABELS } from '@/lib/stateColors';
 
 export type SortField = 'updatedAt' | 'company' | 'appliedAt' | 'jobTitle' | 'state' | 'workLocation' | 'hot';
 type SortOrder = 'asc' | 'desc';
@@ -26,28 +27,6 @@ function SortHeader({ field, children, className, sortField, sortOrder, onSort }
     </Button>
   </th>;
 }
-
-// Compact work location badges
-const WORK_LOCATION_BADGES: Record<string, { letter: string; color: string; label: string }> = {
-  REMOTE: { letter: 'R', color: 'bg-info text-info-foreground', label: 'Remote' },
-  ONSITE: { letter: 'O', color: 'bg-warning text-warning-foreground', label: 'On-site' },
-  HYBRID: { letter: 'H', color: 'bg-secondary text-secondary-foreground', label: 'Hybrid' },
-  CONTRACT: { letter: 'C', color: 'bg-success text-success-foreground', label: 'Contract' },
-};
-
-const WorkLocationBadge = ({ location }: { location: string | null | undefined }) => {
-  if (!location) return <span className="text-muted-foreground text-sm">—</span>;
-  const badge = WORK_LOCATION_BADGES[location];
-  if (!badge) return <span className="text-muted-foreground text-sm">—</span>;
-  return (
-    <span
-      className={`inline-flex items-center justify-center w-6 h-6 rounded text-xs font-bold ${badge.color} cursor-help`}
-      title={badge.label} aria-label={badge.label}
-    >
-      {badge.letter}
-    </span>
-  );
-};
 
 const FireIcon = () => (
   <svg
@@ -148,7 +127,7 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                 <Badge
                   className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium shrink-0 ${STATE_CLASSES[app.currentState]}`}
                 >
-                  {app.currentState}
+                  {STATE_LABELS[app.currentState]}
                 </Badge>
               </div>
               {app.salaryRange && (
@@ -205,7 +184,7 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                     <Badge
                       className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${STATE_CLASSES[app.currentState]}`}
                     >
-                      {app.currentState}
+                      {STATE_LABELS[app.currentState]}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-left text-muted-foreground text-sm">

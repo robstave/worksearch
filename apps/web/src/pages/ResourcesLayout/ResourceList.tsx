@@ -12,24 +12,36 @@ import { useToast } from '@/components/ui/use-toast';
 type Sort = 'name' | 'updatedAt';
 type Order = 'asc' | 'desc';
 type Resource = { id: string; name: string; updatedAt: string };
-type Column<T> = { title: string; render: (item: T) => ReactNode; width: string };
+type Column<T, ExtraSort> = {
+  title: string;
+  render: (item: T, onSaved: (updated: T) => void) => ReactNode;
+  width: string;
+  sort?: ExtraSort;
+};
 
-type Props<T extends Resource> = {
+type Props<T extends Resource, ExtraSort extends string> = {
   title: string;
   singular: string;
   basePath: string;
-  list: (params: { search?: string; sort: Sort; order: Order }) => Promise<{ items: T[] }>;
-  columns: Column<T>[];
+  list: (params: { search?: string; sort: Sort | ExtraSort; order: Order }) => Promise<{ items: T[] }>;
+  columns: Column<T, ExtraSort>[];
 };
 
-export function ResourceList<T extends Resource>({ title, singular, basePath, list, columns }: Props<T>) {
+export function ResourceList<T extends Resource, ExtraSort extends string = never>({ title, singular, basePath, list, columns }: Props<T, ExtraSort>) {
   const navigate = useNavigate();
   const toast = useToast();
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<Sort>('name');
+  const [sort, setSort] = useState<Sort | ExtraSort>('name');
   const [order, setOrder] = useState<Order>('asc');
+
+  const [revision, setRevision] = useState(0);
+
+  function onSaved(updated: T) {
+    setItems(previous => previous.map(item => item.id === updated.id ? updated : item));
+    setRevision(value => value + 1);
+  }
 
   useEffect(() => {
     let current = true;
@@ -38,11 +50,11 @@ export function ResourceList<T extends Resource>({ title, singular, basePath, li
       .catch(error => { if (current) toast(error instanceof Error ? error.message : `Failed to load ${title.toLowerCase()}`, 'destructive'); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [list, search, sort, order, toast, title]);
+  }, [list, search, sort, order, toast, title, revision]);
 
-  function sortHeading(field: Sort, label: string, width: string) {
+  function sortHeading(field: Sort | ExtraSort, label: string, width: string) {
     return (
-      <th className={width} aria-sort={sort === field ? (order === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <th key={field} className={width} aria-sort={sort === field ? (order === 'asc' ? 'ascending' : 'descending') : undefined}>
         <Button variant="ghost" className="min-h-10 justify-start px-3" onClick={() => {
           setSort(field);
           setOrder(sort === field ? (order === 'asc' ? 'desc' : 'asc') : (field === 'name' ? 'asc' : 'desc'));
@@ -86,17 +98,21 @@ export function ResourceList<T extends Resource>({ title, singular, basePath, li
         <>
           <div className="space-y-3 lg:hidden">
             <Select aria-label={`Sort ${title.toLowerCase()}`} value={`${sort}-${order}`} onChange={event => {
-              const [field, direction] = event.target.value.split('-') as [Sort, Order];
+              const [field, direction] = event.target.value.split('-') as [Sort | ExtraSort, Order];
               setSort(field);
               setOrder(direction);
             }}>
               <option value="name-asc">Name A-Z</option><option value="name-desc">Name Z-A</option>
+              {columns.filter(column => column.sort).flatMap(column => [
+                <option key={column.sort + '-desc'} value={column.sort + '-desc'}>{column.title} first</option>,
+                <option key={column.sort + '-asc'} value={column.sort + '-asc'}>{column.title} last</option>,
+              ])}
               <option value="updatedAt-desc">Recently Updated</option><option value="updatedAt-asc">Oldest Updated</option>
             </Select>
             {items.map(item => (
               <Card key={item.id} onClick={event => openRow(event, item)} className="cursor-pointer space-y-2">
                 {itemLink(item)}
-                {columns.map(column => <div className="min-w-0 break-words" key={column.title}>{column.render(item)}</div>)}
+                {columns.map(column => <div className="min-w-0 break-words" key={column.title}>{column.render(item, onSaved)}</div>)}
                 <p className="border-t pt-2 text-xs text-muted-foreground">Updated: {new Date(item.updatedAt).toLocaleDateString()}</p>
               </Card>
             ))}
@@ -106,14 +122,14 @@ export function ResourceList<T extends Resource>({ title, singular, basePath, li
               <thead className="bg-muted text-muted-foreground">
                 <tr>
                   {sortHeading('name', 'Name', 'w-1/4')}
-                  {columns.map(column => <th key={column.title} className={`px-3 py-2 ${column.width}`}>{column.title}</th>)}
+                  {columns.map(column => column.sort ? sortHeading(column.sort, column.title, column.width) : <th key={column.title} className={`px-3 py-2 ${column.width}`}>{column.title}</th>)}
                   {sortHeading('updatedAt', 'Updated', 'w-[16%]')}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {items.map(item => <tr key={item.id} onClick={event => openRow(event, item)} className="cursor-pointer hover:bg-muted">
                   <td className="px-3 py-2">{itemLink(item)}</td>
-                  {columns.map(column => <td className="min-w-0 break-words px-3 py-2" key={column.title}>{column.render(item)}</td>)}
+                  {columns.map(column => <td className="min-w-0 break-words px-3 py-2" key={column.title}>{column.render(item, onSaved)}</td>)}
                   <td className="px-3 py-2 text-muted-foreground">{new Date(item.updatedAt).toLocaleDateString()}</td>
                 </tr>)}
               </tbody>

@@ -6,7 +6,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { useToast } from '@/components/ui/use-toast';
 import { Card } from '@/components/ui/card';
 import { useChartPalette } from './analytics/useChartPalette';
-import { STATE_COLORS } from '@/lib/stateColors';
+import { stateEntries, STATE_LABELS } from '@/lib/stateColors';
+
+const tokens: Record<string, string> = {
+  START: 'muted-foreground',
+  ...Object.fromEntries(stateEntries.map(([id, state]) => [id, state.token])),
+};
 
 export function SankeyPage() {
   const toast = useToast();
@@ -52,8 +57,8 @@ export function SankeyPage() {
                   color: palette.surface,
                   width: 2,
                 },
-                label: data.nodes.map((n) => n.name),
-                color: data.nodes.map(node => STATE_COLORS[node.name] ?? palette.muted),
+                label: data.nodes.map((n) => STATE_LABELS[n.name] ?? 'Start'),
+                color: data.nodes.map(node => palette.color(tokens[node.name] ?? 'muted-foreground')),
               },
               link: {
                 source: data.links.map((l) => l.source),
@@ -61,8 +66,7 @@ export function SankeyPage() {
                 value: data.links.map((l) => l.value),
                 color: data.links.map((l) => {
                   const sourceNode = data.nodes[l.source];
-                  const color = STATE_COLORS[sourceNode.name] ?? STATE_COLORS.START;
-                  return color + '40';
+                  return palette.color(tokens[sourceNode.name] ?? tokens.START, 0.25);
                 }),
               },
             },
@@ -88,15 +92,15 @@ export function SankeyPage() {
         />
 
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-          {Object.entries(STATE_COLORS)
+          {Object.entries(tokens)
             .filter(([key]) => data.nodes.some((n) => n.name === key))
-            .map(([state, color]) => (
+            .map(([state, token]) => (
               <div key={state} className="flex items-center gap-2">
                 <div
                   className="size-4 shrink-0 rounded"
-                  style={{ backgroundColor: color }}
+                  style={{ backgroundColor: palette.color(token) }}
                 />
-                <span className="break-all text-sm text-foreground">{state}</span>
+                <span className="break-all text-sm text-foreground">{STATE_LABELS[state] ?? 'Start'}</span>
               </div>
             ))}
         </div>

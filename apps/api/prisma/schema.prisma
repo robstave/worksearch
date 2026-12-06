@@ -97,6 +97,7 @@ model JobBoard {
   id        String   @id @default(cuid())
   ownerId   String
   name      String
+  starred   Boolean  @default(false)
   link      String?
   notesMd   String   @default("")
   createdAt DateTime @default(now())

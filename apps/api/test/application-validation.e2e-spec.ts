@@ -1,0 +1,69 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { NextFunction, Request, Response } from 'express';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+describe('Application request validation', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    // Invalid requests must be rejected before persistence.
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
+
+    app = module.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      Object.assign(req, { session: { userId: 'test-owner' } });
+      next();
+    });
+    await app.init();
+  });
+
+  afterAll(() => app.close());
+
+  it.each([
+    ['missing company ID', { jobTitle: 'Engineer' }, 'companyId'],
+    ['empty job title', { companyId: 'company-1', jobTitle: '' }, 'jobTitle'],
+    [
+      'unsupported initial state',
+      { companyId: 'company-1', jobTitle: 'Engineer', initialState: 'PENDING' },
+      'initialState',
+    ],
+  ] as const)(
+    'rejects a create request with %s',
+    async (_label, body, field) => {
+      const response = await request(app.getHttpServer())
+        .post('/api/applications')
+        .send(body)
+        .expect(400);
+
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([expect.stringContaining(field)]),
+      );
+    },
+  );
+
+  it.each([
+    ['a scalar tag', { tags: 'remote' }, 'tags'],
+    ['a non-string tag', { tags: ['remote', 42] }, 'tags'],
+    ['a string flag', { hot: 'false' }, 'hot'],
+    ['a malformed date', { appliedAt: 'next week' }, 'appliedAt'],
+  ] as const)('rejects an update with %s', async (_label, body, field) => {
+    const response = await request(app.getHttpServer())
+      .patch('/api/applications/application-1')
+      .send(body)
+      .expect(400);
+
+    expect(response.body.message).toEqual(
+      expect.arrayContaining([expect.stringContaining(field)]),
+    );
+  });
+});

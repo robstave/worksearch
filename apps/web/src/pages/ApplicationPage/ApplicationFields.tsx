@@ -22,6 +22,8 @@ interface FieldsProps {
   setEditingUrl: (editing: boolean) => void;
 }
 
+const suggestedJobTitle = 'Senior Software Engineer';
+
 const flags = [
   { key: 'easyApply', icon: '⚡', label: 'Easy Apply', hint: 'One-click or quick application.' },
   { key: 'coverLetter', icon: '📝', label: 'Cover Letter', hint: 'Application required a cover letter.' },
@@ -66,7 +68,11 @@ export function ApplicationFields({ draft, update, application, companyName, sav
       <div className="space-y-1">
         <Label htmlFor="job-title">Job Title (required)</Label>
         <Input id="job-title" required value={draft.jobTitle} onChange={e => update('jobTitle', e.target.value)}
-          className="min-h-10" placeholder="e.g., Senior Software Engineer" />
+          className="min-h-10" placeholder={`e.g., ${suggestedJobTitle}`} />
+        <Button type="button" variant="outline" size="sm" className="min-h-10" disabled={saving}
+          onClick={() => update('jobTitle', suggestedJobTitle)}>
+          Use {suggestedJobTitle}
+        </Button>
       </div>
       <div className="space-y-1">
         <Label htmlFor="job-posting-url">Job Posting URL</Label>

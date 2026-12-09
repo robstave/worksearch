@@ -21,3 +21,5 @@ The [domain model](010-domain-model.md) defines the lifecycle, fields and owners
 ## Planned work
 
 Resume storage, CSV exchange, JSON restore, bulk actions, additional board sorting and integrations remain proposals. See the [backlog](050-future-features.md).
+
+The [local MCP server proposal](060-local-mcp.md) defines four read-only tools for desktop clients.

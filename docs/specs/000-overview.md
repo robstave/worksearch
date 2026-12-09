@@ -22,4 +22,4 @@ The [domain model](010-domain-model.md) defines the lifecycle, fields and owners
 
 Resume storage, CSV exchange, JSON restore, bulk actions, additional board sorting and integrations remain proposals. See the [backlog](050-future-features.md).
 
-The [local MCP server proposal](060-local-mcp.md) defines desktop tools for company and application queries, company updates, job boards, calendar events and application status changes.
+The [WorkSearch MCP proposal](060-local-mcp.md) connects laptop clients to Pearl over private HTTPS using owner-bound tokens, with optional local stdio. It defines tools for company and application queries, company updates, job boards, calendar events and application status changes.

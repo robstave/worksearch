@@ -112,6 +112,20 @@ export const companiesApi = {
     request<CompanyVisit>(`/companies/${id}/visits`, { method: 'POST', body: JSON.stringify(data) }),
 };
 
+export type ResumeSummary = { id: string; key: string };
+export type ResumeDraft = { key: string; text: string };
+export type SavedResume = ResumeSummary & ResumeDraft & { revision: string };
+
+export const resumesApi = {
+  list: () => request<ResumeSummary[]>('/resumes'),
+  get: (id: string) => request<SavedResume>(`/resumes/${id}`),
+  create: (draft: ResumeDraft) => request<ResumeSummary>('/resumes', { method: 'POST', body: JSON.stringify(draft) }),
+  update: (resume: SavedResume, applicationId?: string) =>
+    request<ResumeSummary>(`/resumes/${resume.id}${applicationId ? '/applications/' + applicationId : ''}`, {
+      method: 'PATCH', body: JSON.stringify({ key: resume.key, text: resume.text, revision: resume.revision }),
+    }),
+};
+
 // Applications
 export type AppState =
   | 'INTERESTED'
@@ -149,6 +163,7 @@ export interface Application {
 }
 
 export interface ApplicationDetail extends Application {
+  resumeId?: string | null;
   jobDescriptionMd: string;
   easyApply: boolean;
   coverLetter: boolean;
@@ -208,9 +223,10 @@ export const applicationsApi = {
     easyApply?: boolean;
     coverLetter?: boolean;
     initialState?: AppState;
+    resumeId?: string | null;
     appliedAt?: string;
   }) => request<Application>('/applications', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: { jobTitle?: string; jobReqUrl?: string | null; salaryRange?: string | null; jobDescriptionMd?: string; tags?: string[]; workLocation?: WorkLocationType; shady?: boolean; longShot?: boolean; easyApply?: boolean; coverLetter?: boolean; hot?: boolean; appliedAt?: string }) =>
+  update: (id: string, data: { resumeId?: string | null; jobTitle?: string; jobReqUrl?: string | null; salaryRange?: string | null; jobDescriptionMd?: string; tags?: string[]; workLocation?: WorkLocationType; shady?: boolean; longShot?: boolean; easyApply?: boolean; coverLetter?: boolean; hot?: boolean; appliedAt?: string }) =>
     request<Application>(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   move: (id: string, toState: AppState, options?: { note?: string; transitionedAt?: string }) =>
     request<{ applicationId: string; fromState: AppState; toState: AppState; transitionedAt: string }>(

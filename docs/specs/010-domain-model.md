@@ -47,3 +47,7 @@ Deleting a company cascades to its applications and visits. Deleting an applicat
 - Work location is nullable, with a schema default of Hybrid. Compact badges use **R** Remote (`REMOTE`), **O** On-site (`ONSITE`), **H** Hybrid (`HYBRID`) and **C** Contract (`CONTRACT`).
 - Easy Apply, Cover Letter, Shady, Long Shot and Hot are independent booleans. The list's priority control shows Hot first, then Shady, then Long Shot, then a plus. Activating it toggles Hot only. Turning Hot on stamps `hotDate`. Turning it off clears that date. Check Hot clears flags older than one calendar month.
 - Calendar types are Screening, Interview, Tech Screening, Todo, Meetup, Follow-up, Call, Deadline, None and Other. The event form offers confirmation and a separate follow-up for Screening, Interview, Tech Screening and Call. A follow-up inherits the links and defaults to seven days later.
+
+### Resume
+
+A Resume has a stable ID, owner ID, owner-unique readable key, reviewed plain text and revision for concurrent edits. Application.resumeId is nullable. A composite foreign key enforces matching ownership. PDF bytes and drafts stay on the device.

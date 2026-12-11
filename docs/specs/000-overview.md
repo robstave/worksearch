@@ -9,7 +9,7 @@ WorkSearch tracks job applications by company, records their progress and schedu
 | Applications List | Search, filter and sort applications, toggle Hot, review summary counts and select an applied date on the activity chart. This is the default landing page. |
 | Applications Board | Review the twelve stages, open application details and move cards through allowed transitions. |
 | Companies | Search, favorite, flag for revisit, see the status of each application and log company visits. |
-| Resources | Bookmark and star job boards, preview board notes, save notes with copyable values and open the Resumes placeholder. |
+| Resources | Bookmark and star job boards, preview board notes, save notes with copyable values and review and save resume text. |
 | Calendar | Browse a month, upcoming and past events. Schedule interviews, confirm appointments and create follow-ups. |
 | Analytics | Explore Sankey flows, daily activity, per-application timelines and work-location/tag distributions with a hot-interviews list. |
 | Account | Inspect the profile, save a time zone, switch themes, download selected records as JSON or log out. Administrators can manage users. |
@@ -20,4 +20,4 @@ The [domain model](010-domain-model.md) defines the lifecycle, fields and owners
 
 ## Planned work
 
-Resume storage, CSV exchange, JSON restore, bulk actions, additional board sorting and integrations remain proposals. See the [backlog](050-future-features.md).
+CSV exchange, JSON restore, bulk actions, additional board sorting and integrations remain proposals. See the [backlog](050-future-features.md).

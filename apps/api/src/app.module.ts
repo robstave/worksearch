@@ -9,10 +9,12 @@ import { NotesModule } from './notes/notes.module';
 import { JobBoardsModule } from './job-boards/job-boards.module';
 import { AdminModule } from './admin/admin.module';
 import { EventsModule } from './events/events.module';
+import { ResumesService } from './resumes/resumes.service';
+import { ResumesController } from './resumes/resumes.controller';
 
 @Module({
   imports: [PrismaModule, AuthModule, CompaniesModule, ApplicationsModule, JobBoardsModule, NotesModule, AdminModule, EventsModule],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [AppController, ResumesController],
+  providers: [AppService, ResumesService],
 })
 export class AppModule {}

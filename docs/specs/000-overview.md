@@ -21,3 +21,5 @@ The [domain model](010-domain-model.md) defines the lifecycle, fields and owners
 ## Planned work
 
 CSV exchange, JSON restore, bulk actions, additional board sorting and integrations remain proposals. See the [backlog](050-future-features.md).
+
+The WorkSearch MCP endpoint connects compatible clients to Pearl over Streamable HTTP using owner-bound tokens. See the [MCP specification](060-local-mcp.md) for token setup and tool behavior.

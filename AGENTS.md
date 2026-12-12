@@ -251,3 +251,4 @@ For detailed requirements, see:
 - [docs/specs/030-ui-spec.md](docs/specs/030-ui-spec.md) - UI requirements
 - [docs/specs/040-deployment.md](docs/specs/040-deployment.md) - Deployment notes
 - [docs/specs/050-future-features.md](docs/specs/050-future-features.md) - Backlog / future work
+- [docs/specs/060-local-mcp.md](docs/specs/060-local-mcp.md) - Private Pearl MCP endpoint over Streamable HTTP with owner-bound tokens (no stdio)

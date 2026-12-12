@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, RequestMethod } from '@nestjs/common';
 import session from 'express-session';
 import { AppModule } from './app.module';
 
@@ -12,11 +12,13 @@ async function bootstrap() {
     throw new Error('APP_SECRET must be set in production');
   }
   
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api', { exclude: [{ path: 'mcp', method: RequestMethod.ALL }] });
   
+  const allowedOrigins = [process.env.FRONTEND_ORIGIN || 'http://localhost:5173', ...(process.env.MCP_ALLOWED_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean)];
   app.enableCors({
-    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+    origin: allowedOrigins,
     credentials: true,
+    exposedHeaders: ['MCP-Session-Id', 'MCP-Protocol-Version'],
   });
 
   app.use(

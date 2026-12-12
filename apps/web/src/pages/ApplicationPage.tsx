@@ -10,6 +10,7 @@ import { useConfirmDialog } from '@/components/ui/use-confirm-dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatApplicationDate } from '@/lib/applicationDate';
 import { STATE_CLASSES, STATE_LABELS } from '@/lib/stateColors';
+import { ResumePanel } from '@/components/ResumePanel';
 import { ApplicationFields } from './ApplicationPage/ApplicationFields';
 import { TransitionHistory } from './ApplicationPage/TransitionHistory';
 import { makeDraft, getJobPostingHref, type ApplicationDraft } from './ApplicationPage/applicationDraft';
@@ -103,6 +104,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
 
     const salaryRange = draft.salaryRange.trim() || null;
     const fields = {
+      resumeId: application && draft.resumeId === (application.resumeId ?? '') ? undefined : draft.resumeId || null,
       jobTitle, workLocation: draft.workLocation || undefined,
       easyApply: draft.easyApply, coverLetter: draft.coverLetter, hot: draft.hot, shady: draft.shady, longShot: draft.longShot,
     };
@@ -124,7 +126,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
         else {
           const refreshed = await applicationsApi.get(application.id);
           onRefresh(refreshed);
-          setDraft(current => ({ ...current, jobReqUrl: refreshed.jobReqUrl ?? '', salaryRange: refreshed.salaryRange ?? '' }));
+          setDraft(current => ({ ...current, resumeId: refreshed.resumeId ?? '', jobReqUrl: refreshed.jobReqUrl ?? '', salaryRange: refreshed.salaryRange ?? '' }));
           setEditingUrl(false);
         }
       }
@@ -189,6 +191,11 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
               applicationTitle: `${application.company.name} — ${application.jobTitle}` },
           })}>📅 Add Event</Button>}
         </div>
+        <ResumePanel application={{ id: application?.id, linkedId: application?.resumeId, selection: draft.resumeId,
+          onSelect: id => update('resumeId', id), onSave: resume => {
+            update('resumeId', resume.id);
+            if (application) onRefresh({ ...application, resumeId: resume.id });
+          } }} disabled={saving} />
         <ApplicationFields draft={draft} update={update} application={application} companyName={initialCompany?.companyName}
           saving={saving} editingUrl={editingUrl} setEditingUrl={setEditingUrl} />
         {moves.length > 0 && <fieldset className="mt-6 flex flex-wrap gap-2">

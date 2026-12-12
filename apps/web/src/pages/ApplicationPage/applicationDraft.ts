@@ -3,6 +3,7 @@ import { getApplicationDateValue, getLocalDateValue } from '@/lib/applicationDat
 
 export function makeDraft(app: ApplicationDetail | null, companyId = '') {
   return {
+    resumeId: app?.resumeId ?? '',
     companyId: app?.company.id ?? companyId,
     jobTitle: app?.jobTitle ?? '',
     jobReqUrl: app?.jobReqUrl ?? '',

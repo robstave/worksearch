@@ -61,6 +61,7 @@ model User {
   updatedAt    DateTime @updatedAt
 
   companies       Company[]
+  resumes         Resume[]
   applications    Application[]
   transitions     StateTransition[] @relation("TransitionActor")
   companyTags     CompanyTag[]
@@ -139,7 +140,23 @@ model Note {
   @@index([ownerId])
 }
 
+model Resume {
+  id           String @id @default(cuid())
+  ownerId      String
+  key          String
+  text         String
+  revision     String @default(uuid())
+  owner        User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@unique([ownerId, key])
+  @@unique([id, ownerId])
+}
+
 model Application {
+  resumeId         String?
+  resume           Resume? @relation(fields: [resumeId, ownerId], references: [id, ownerId], onDelete: NoAction, onUpdate: NoAction)
+
   id               String   @id @default(cuid())
   ownerId          String
   companyId        String
@@ -171,6 +188,7 @@ model Application {
   applicationEvents ApplicationEvent[]
   events           Event[]
 
+  @@index([resumeId, ownerId])
   @@index([ownerId, currentState])
   @@index([companyId])
 }

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../auth';
-import { authApi } from '../api';
+import { authApi, mcpTokensApi, type McpToken } from '../api';
 import { Button } from '../components/ui/button';
 
 import { useToast } from '@/components/ui/use-toast';
@@ -55,7 +55,17 @@ export function SettingsPage() {
   const { user, setUser } = useAuth();
   const [timezone, setTimezone] = useState(user?.timezone || 'America/New_York');
   const [saving, setSaving] = useState(false);
+  const [tokens, setTokens] = useState<McpToken[]>([]);
+  const [tokenName, setTokenName] = useState('');
+  const [permission, setPermission] = useState<'read' | 'write'>('read');
+  const [newToken, setNewToken] = useState<string | null>(null);
+  const [tokenBusy, setTokenBusy] = useState(false);
   const toast = useToast();
+
+  const refreshTokens = async () => setTokens(await mcpTokensApi.list());
+  useEffect(() => {
+    refreshTokens().catch((err) => toast(err instanceof Error ? err.message : 'Failed to load MCP tokens', 'destructive'));
+  }, []);
 
   const handleSave = async () => {
     setSaving(true);
@@ -71,6 +81,33 @@ export function SettingsPage() {
   };
 
   const hasChanges = timezone !== user?.timezone;
+
+  const createToken = async () => {
+    setTokenBusy(true);
+    try {
+      const created = await mcpTokensApi.create({ name: tokenName.trim(), permission });
+      setNewToken(created.token);
+      setTokenName('');
+      await refreshTokens();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to create MCP token', 'destructive');
+    } finally {
+      setTokenBusy(false);
+    }
+  };
+
+  const revokeToken = async (id: string) => {
+    setTokenBusy(true);
+    try {
+      await mcpTokensApi.revoke(id);
+      await refreshTokens();
+      toast('MCP token revoked', 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to revoke MCP token', 'destructive');
+    } finally {
+      setTokenBusy(false);
+    }
+  };
 
   return (
     <div>
@@ -112,6 +149,51 @@ export function SettingsPage() {
               <span className="text-sm text-warning">You have unsaved changes</span>
             )}
           </div>
+        </div>
+      </Card>
+      <Card className="mt-4">
+        <h2 className="text-lg font-semibold text-foreground mb-2 text-left">MCP Tokens</h2>
+        <p className="text-sm text-muted-foreground mb-4 text-left">
+          Create a bearer token for a trusted MCP client connecting to your private WorkSearch server. Tokens expire after 30 days.
+        </p>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-48 flex-1">
+            <Label htmlFor="mcp-token-name" className="mb-2">Token name</Label>
+            <input id="mcp-token-name" value={tokenName} onChange={(e) => setTokenName(e.target.value)} maxLength={80}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground" placeholder="Laptop Codex" />
+          </div>
+          <div>
+            <Label htmlFor="mcp-token-permission" className="mb-2">Access</Label>
+            <Select id="mcp-token-permission" value={permission} onChange={(e) => setPermission(e.target.value as 'read' | 'write')}>
+              <option value="read">Read only</option>
+              <option value="write">Read and write</option>
+            </Select>
+          </div>
+          <Button onClick={createToken} disabled={tokenBusy || !tokenName.trim()}>Generate token</Button>
+        </div>
+        {newToken && (
+          <div className="mt-4 rounded-md border border-warning/40 bg-warning/5 p-3 text-left">
+            <p className="mb-2 text-sm font-medium">Copy this token now. It will not be shown again.</p>
+            <code className="block break-all text-sm">{newToken}</code>
+            <div className="mt-3 flex gap-2">
+              <Button onClick={() => navigator.clipboard.writeText(newToken).then(() => toast('Token copied', 'success')).catch(() => toast('Could not copy token', 'destructive'))}>Copy token</Button>
+              <Button onClick={() => setNewToken(null)}>Done</Button>
+            </div>
+          </div>
+        )}
+        <div className="mt-5 space-y-3">
+          {tokens.length === 0 ? <p className="text-sm text-muted-foreground">No MCP tokens yet.</p> : tokens.map((token) => (
+            <div key={token.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-left">
+              <div>
+                <div className="font-medium">{token.name} <span className="text-xs text-muted-foreground">({token.permission})</span></div>
+                <div className="text-xs text-muted-foreground">
+                  Created {new Date(token.createdAt).toLocaleDateString()} · Expires {new Date(token.expiresAt).toLocaleDateString()} · {token.revokedAt ? 'Revoked' : new Date(token.expiresAt) <= new Date() ? 'Expired' : 'Active'}
+                </div>
+              </div>
+              {!token.revokedAt && new Date(token.expiresAt) > new Date() &&
+                <Button disabled={tokenBusy} onClick={() => revokeToken(token.id)}>Revoke</Button>}
+            </div>
+          ))}
         </div>
       </Card>
     </div>

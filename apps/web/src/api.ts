@@ -48,6 +48,25 @@ export const authApi = {
     }),
 };
 
+export interface McpToken {
+  id: string;
+  name: string;
+  permission: 'read' | 'write';
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+export const mcpTokensApi = {
+  list: () => request<McpToken[]>('/mcp-tokens'),
+  create: (data: { name: string; permission: 'read' | 'write' }) =>
+    request<McpToken & { token: string }>('/mcp-tokens', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  revoke: (id: string) => request<{ ok: true }>(`/mcp-tokens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+};
+
 // Companies
 export interface Company {
   id: string;

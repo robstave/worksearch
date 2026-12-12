@@ -7,5 +7,6 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [JobBoardsController],
   providers: [JobBoardsService],
+  exports: [JobBoardsService],
 })
 export class JobBoardsModule {}

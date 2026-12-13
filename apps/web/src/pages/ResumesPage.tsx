@@ -57,6 +57,6 @@ export function ResumesPage() {
         </div>
       )}
     </Card>
-    <Card className="max-w-2xl"><ResumePanel onSaved={() => setRefreshKey(key => key + 1)} /></Card>
+    <Card><ResumePanel onSaved={() => setRefreshKey(key => key + 1)} /></Card>
   </section>;
 }

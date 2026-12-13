@@ -69,4 +69,10 @@ Both collections support GET list, POST create, and GET/PATCH/DELETE by ID. List
 
 ## Contract boundaries
 
-The current avatar export assembles a JSON file from ordinary owner-scoped list endpoints. Admin import/export/reset endpoints, a dedicated dashboard API, separate tag-management endpoints and resume storage APIs were proposals. UI application tags use tagsList while the API's tag query still consults relational mappings. The declared ageInState sort falls back to updatedAt.
+The current avatar export assembles a JSON file from ordinary owner-scoped list endpoints. Admin import/export/reset endpoints, a dedicated dashboard API and separate tag-management endpoints were proposals. UI application tags use tagsList while the API's tag query still consults relational mappings. The declared ageInState sort falls back to updatedAt.
+
+## Resumes
+
+All routes require a session. GET /resumes lists only the owner's IDs and keys. GET /resumes/:id returns that owner's reviewed text and revision. POST /resumes accepts a key and plain text. PATCH /resumes/:id accepts key, text and the revision read by the editor. Writes return the ID and key. Duplicate keys and stale revisions produce a conflict.
+
+Application create/update accepts an optional resumeId. Null clears it and omission on update preserves it. Application detail includes the ID. PATCH /resumes/:id/applications/:applicationId takes the same reviewed draft and checks the current link. When shared, it creates a uniquely named copy and relinks the current application in one transaction.

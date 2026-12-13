@@ -124,7 +124,7 @@ Include a "confidence" field for each item: "high", "medium", or "low".
 
 ## Other proposed work
 
-- Resume upload, viewing and storage. A placeholder exists under Resources.
+- Resume follow-ups (#20) include address/date handling, profile-managed literal company/keyword replacements, optional Claude Haiku review and Nemotron evaluation. Application grading (#19) is separate. The current editor uses local email/phone regex only.
 - Inline company creation from the application editor. Today the typeahead selects existing companies and the company editor offers Save & Add Application.
 - User-selectable sorting within Kanban columns and touch drag improvements.
 - Bulk tagging, moving and trashing from the applications list.

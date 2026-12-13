@@ -259,6 +259,7 @@ export class ApplicationsService {
 
     return {
       id: app.id,
+      resumeId: app.resumeId,
       company: { id: app.company.id, name: app.company.name },
       jobTitle: app.jobTitle,
       jobReqUrl: app.jobReqUrl,
@@ -292,7 +293,14 @@ export class ApplicationsService {
     };
   }
 
+  private async checkResume(resumeId: string | null | undefined, ownerId: string) {
+    if (resumeId != null && !await this.prisma.resume.findFirst({
+      where: { id: resumeId, ownerId }, select: { id: true },
+    })) throw new NotFoundException('Resume not found');
+  }
+
   async create(ownerId: string, dto: CreateApplicationDto) {
+    await this.checkResume(dto.resumeId, ownerId);
     // Verify company exists and belongs to user
     const company = await this.prisma.company.findFirst({
       where: { id: dto.companyId, ownerId },
@@ -315,6 +323,7 @@ export class ApplicationsService {
     const app = await this.prisma.application.create({
       data: {
         ownerId,
+        resumeId: dto.resumeId,
         companyId: dto.companyId,
         jobTitle: dto.jobTitle,
         jobReqUrl: dto.jobReqUrl ?? null,
@@ -345,6 +354,7 @@ export class ApplicationsService {
 
     return {
       id: app.id,
+      resumeId: app.resumeId,
       company: { id: app.company.id, name: app.company.name },
       jobTitle: app.jobTitle,
       jobReqUrl: app.jobReqUrl,
@@ -371,6 +381,7 @@ export class ApplicationsService {
       throw new NotFoundException('Application not found');
     }
 
+    await this.checkResume(dto.resumeId, ownerId);
     // Handle hot toggle: set hotDate when turning on, clear it when turning off
     let hotUpdate = {};
     if (dto.hot !== undefined) {
@@ -384,8 +395,9 @@ export class ApplicationsService {
     }
 
     const updated = await this.prisma.application.update({
-      where: { id },
+      where: { id, ownerId },
       data: {
+        resumeId: dto.resumeId,
         ...(dto.jobTitle !== undefined && { jobTitle: dto.jobTitle }),
         ...(dto.jobReqUrl !== undefined && { jobReqUrl: dto.jobReqUrl }),
         ...(dto.salaryRange !== undefined && { salaryRange: dto.salaryRange?.trim() || null }),
@@ -406,6 +418,7 @@ export class ApplicationsService {
 
     return {
       id: updated.id,
+      resumeId: updated.resumeId,
       company: { id: updated.company.id, name: updated.company.name },
       jobTitle: updated.jobTitle,
       jobReqUrl: updated.jobReqUrl,

@@ -23,6 +23,11 @@ export enum WorkLocationType {
 }
 
 export class CreateApplicationDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  resumeId?: string | null;
+
   @IsString()
   companyId!: string;
 
@@ -76,6 +81,11 @@ export class CreateApplicationDto {
 }
 
 export class UpdateApplicationDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  resumeId?: string | null;
+
   @IsOptional()
   @IsString()
   @MinLength(1)

@@ -2,19 +2,19 @@
 
 ## Laptop to Pearl (recommended)
 
-WorkSearch runs in Docker on Pearl. Codex or another compatible laptop client connects over the private network to `https://<pearl-host>/mcp` using Streamable HTTP and a certificate the laptop trusts. Use Pearl's reachable private hostname. Laptop localhost refers to the laptop unless a tunnel is deliberately configured. Requests and results may be processed by the connected client or model on either transport.
+WorkSearch runs in Docker on Pearl. A Codex client on the same host can use `http://localhost:3000/mcp` when the API port is published. A laptop client connects over the private network to `https://<pearl-host>/mcp` using Streamable HTTP and a certificate the laptop trusts. Use Pearl's reachable private hostname; laptop localhost refers to the laptop unless a tunnel is configured. Requests and results may be processed by the connected client or model.
 
-Mount the proposed root `/mcp` endpoint in the existing NestJS app, explicitly accounting for its current global `/api` prefix. Authenticate every request, including initialization, tool listing and stream connections. POST carries protocol messages (including reads); GET may open a server stream or return 405 if streaming via GET is unsupported. Validate Origin when present against the allowed origins. Neither HTTP method grants tool permissions. Bind any MCP session to its authenticated principal and recheck credentials on subsequent requests.
+Mount the root `/mcp` endpoint in the existing NestJS app, explicitly accounting for its current global `/api` prefix. Authenticate every request, including initialization, tool listing and stream connections. POST carries protocol messages (including reads); GET may open a server stream or return 405 if streaming via GET is unsupported. Validate Origin when present against the allowed origins. Neither HTTP method grants tool permissions. Bind any MCP session to its authenticated principal and recheck credentials on subsequent requests.
 
 After authentication, dispatch validated tool inputs to the existing owner-scoped Nest services with the verified token owner's ID. The REST mappings below describe equivalent operations. The endpoint runs in the existing NestJS application and needs no separate container, controller-to-controller HTTP hop or second downstream credential. Keep bearer credentials confined to Pearl's MCP endpoint. Never forward them to other services or across redirects. Bind each MCP session to the authenticated token principal; session IDs and client-supplied user IDs cannot establish identity.
 
-### Settings → MCP Tokens (proposed)
+### Settings → MCP Tokens
 
 Use the normal React login and session-cookie flow to open Settings. Add owner-scoped session-authenticated management actions to generate, list and revoke tokens; keep these actions outside the MCP tool catalog. Derive the owner from the signed-in session. Preserve existing browser authentication and REST routes.
 
 - **Generate token.** Let the user name the token and grant read access by default. Offer a separate explicit write grant once mutations ship. Generate at least 32 cryptographically random bytes. Display the encoded bearer once with a Copy action and a no-store response. Persist only its cryptographic digest (e.g. SHA-256) and metadata. Proposed v1 expiry is 30 days from issuance, with replacement through a new generation.
 - **List and revoke.** Show only the owner's token IDs, names, permissions, creation and expiry times, and revocation status. Revocation by metadata ID takes effect for the next request, including on an existing MCP session. A lost secret requires replacement.
-- **Validate.** On every request digest the presented bearer, look up the token and verify owner existence, expiry and revocation. Reject missing or invalid credentials with 401. Enforce read/write grants on discovery and again on invocation; deny insufficient grants with 403 before dispatch. Token storage, lifecycle routes and bearer enforcement are proposed additions.
+- **Validate.** On every request digest the presented bearer, look up the token and verify owner existence, expiry and revocation. Reject missing or invalid credentials with 401. Enforce read/write grants on discovery and again on invocation; deny insufficient grants with 403 before dispatch.
 
 ### Laptop configuration
 

@@ -132,11 +132,12 @@ export const companiesApi = {
 };
 
 export type ResumeSummary = { id: string; key: string };
+export type ResumeListItem = ResumeSummary & { applicationCount: number };
 export type ResumeDraft = { key: string; text: string };
 export type SavedResume = ResumeSummary & ResumeDraft & { revision: string };
 
 export const resumesApi = {
-  list: () => request<ResumeSummary[]>('/resumes'),
+  list: () => request<ResumeListItem[]>('/resumes'),
   get: (id: string) => request<SavedResume>(`/resumes/${id}`),
   create: (draft: ResumeDraft) => request<ResumeSummary>('/resumes', { method: 'POST', body: JSON.stringify(draft) }),
   update: (resume: SavedResume, applicationId?: string) =>

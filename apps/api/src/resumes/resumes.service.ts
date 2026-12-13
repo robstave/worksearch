@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ResumeDraft, ReviewedResume } from './resume.dto';
 
 const summary = { id: true, key: true };
+const listSummary = { ...summary, _count: { select: { applications: true } } };
 const detail = { ...summary, text: true, revision: true };
 
 async function save<T>(operation: Promise<T>) {
@@ -34,12 +35,16 @@ async function save<T>(operation: Promise<T>) {
 export class ResumesService {
   constructor(private readonly db: PrismaService) {}
 
-  list(ownerId: string) {
-    return this.db.resume.findMany({
+  async list(ownerId: string) {
+    const resumes = await this.db.resume.findMany({
       where: { ownerId },
       orderBy: { key: 'asc' },
-      select: summary,
+      select: listSummary,
     });
+    return resumes.map(({ _count, ...resume }) => ({
+      ...resume,
+      applicationCount: _count.applications,
+    }));
   }
 
   async read(ownerId: string, id: string) {

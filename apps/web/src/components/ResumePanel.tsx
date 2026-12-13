@@ -18,7 +18,7 @@ type ApplicationLink = {
   onSave: (summary: ResumeSummary) => void;
 };
 
-export function ResumePanel({ application, disabled }: { application?: ApplicationLink; disabled?: boolean }) {
+export function ResumePanel({ application, disabled, onSaved }: { application?: ApplicationLink; disabled?: boolean; onSaved?: () => void }) {
   const toast = useToast();
   const [items, setItems] = useState<ResumeSummary[]>([]);
   const [selected, setSelected] = useState('');
@@ -65,6 +65,7 @@ export function ResumePanel({ application, disabled }: { application?: Applicati
       setItems(list => [...list.filter(item => item.id !== result.id), result].sort((a,b) => a.key.localeCompare(b.key)));
       setSelected(result.id);
       application?.onSave(result);
+      onSaved?.();
       setDraft(null);
       setNotice('');
       toast(application ? 'Linked resume saved: ' + result.key : 'Resume saved.', 'success');

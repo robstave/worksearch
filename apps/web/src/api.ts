@@ -482,3 +482,20 @@ export const matchApi = {
   score: (id: string, data: MatchPreview) => request<Pick<ApplicationDetail, 'matchScore' | 'scoreNotesMd' | 'matchScoredAt'>>(
     `/applications/${id}/score`, { method: 'POST', body: JSON.stringify(data) }),
 };
+
+type InterviewDraft = { title: string; tags: string[]; storyMd: string; notesMd: string };
+export type Interview = InterviewDraft & { id: string; createdAt: string; updatedAt: string };
+
+export const interviewsApi = {
+  list: ({ search, sort, order }: { search?: string; sort: 'name' | 'updatedAt'; order: 'asc' | 'desc' }) => {
+    const query = new URLSearchParams({ sort, order });
+    if (search) query.set('search', search);
+    return request<{ items: Interview[] }>(`/interviews?${query}`);
+  },
+  get: (id: string) => request<Interview>(`/interviews/${id}`),
+  create: (data: InterviewDraft) =>
+    request<Interview>('/interviews', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: Partial<InterviewDraft>) =>
+    request<Interview>(`/interviews/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  delete: (id: string) => request<void>(`/interviews/${id}`, { method: 'DELETE' }),
+};

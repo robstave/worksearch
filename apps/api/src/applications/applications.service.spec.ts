@@ -1,3 +1,4 @@
+import { expect } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { ApplicationsService } from './applications.service';
@@ -31,7 +32,7 @@ describe('ApplicationsService', () => {
     applicationEvents: [],
   };
 
-  const mockPrismaService = {
+  const delegates = {
     application: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -46,7 +47,12 @@ describe('ApplicationsService', () => {
     stateTransition: {
       create: jest.fn(),
     },
-    $transaction: jest.fn((callback) => callback(mockPrismaService)),
+  };
+  const mockPrismaService = {
+    ...delegates,
+    $transaction: jest.fn((callback: (tx: typeof delegates) => unknown) =>
+      callback(delegates),
+    ),
   };
 
   const mockTransition = {

@@ -1,3 +1,5 @@
+import { AppState } from '../applications/dto/application.dto';
+import { CalendarEventType } from '../events/dto/event.dto';
 import {
   BadRequestException,
   Controller,
@@ -25,32 +27,8 @@ type SessionPrincipal = {
   permission: 'read' | 'write';
 };
 const sessions = new Map<string, SessionPrincipal>();
-const states = [
-  'INTERESTED',
-  'APPLIED',
-  'SCREENING',
-  'INTERVIEW',
-  'INTERVIEW_2',
-  'INTERVIEW_3',
-  'OFFER',
-  'ACCEPTED',
-  'DECLINED',
-  'REJECTED',
-  'GHOSTED',
-  'TRASH',
-];
-const eventTypes = [
-  'SCREENING',
-  'INTERVIEW',
-  'TECH_SCREENING',
-  'TODO',
-  'MEETUP',
-  'FOLLOWUP',
-  'CALL',
-  'DEADLINE',
-  'NONE',
-  'OTHER',
-];
+const states = Object.values(AppState);
+const eventTypes = Object.values(CalendarEventType);
 
 const readTools = [
   {
@@ -149,7 +127,7 @@ const readTools = [
       additionalProperties: false,
     },
   },
-];
+] as const;
 const writeTools = [
   {
     name: 'update_company',
@@ -230,7 +208,51 @@ const writeTools = [
       additionalProperties: false,
     },
   },
-];
+] as const;
+
+type PropertySchema = {
+  type: 'string' | 'integer' | 'boolean';
+  enum?: readonly string[];
+  minLength?: number;
+  minimum?: number;
+  maximum?: number;
+};
+type InputSchema = {
+  properties: Record<string, PropertySchema>;
+  required?: readonly string[];
+};
+
+// Derive the dispatch types from the same descriptors used for discovery and validation.
+type PropertyValue<P> = P extends { enum: readonly (infer V)[] }
+  ? V
+  : P extends { type: 'integer' }
+    ? number
+    : P extends { type: 'boolean' }
+      ? boolean
+      : string;
+type ToolArgs<S extends InputSchema> = {
+  [K in keyof S['properties']]?: PropertyValue<S['properties'][K]>;
+} & (S extends { required: readonly (infer K)[] }
+  ? {
+      [Key in K & keyof S['properties']]-?: PropertyValue<S['properties'][Key]>;
+    }
+  : unknown);
+type ToolCall<T> = T extends {
+  name: infer Name;
+  inputSchema: infer S extends InputSchema;
+}
+  ? { name: Name; args: ToolArgs<S> }
+  : never;
+type WriteCall = ToolCall<(typeof writeTools)[number]>;
+type ReadCall = ToolCall<(typeof readTools)[number]>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isWrite(call: ReadCall | WriteCall): call is WriteCall {
+  return writeTools.some((tool) => tool.name === call.name);
+}
 
 @Controller()
 export class McpController {
@@ -257,9 +279,9 @@ export class McpController {
   async post(@Req() req: Request, @Res() res: Response) {
     const principal = await this.authenticateRequest(req);
     this.assertOrigin(req);
-    const body = req.body as any;
+    const body: unknown = req.body;
     if (
-      !body ||
+      !isRecord(body) ||
       typeof body.jsonrpc !== 'string' ||
       body.jsonrpc !== '2.0' ||
       typeof body.method !== 'string'
@@ -304,23 +326,21 @@ export class McpController {
               : readTools,
         };
       } else if (body.method === 'tools/call') {
-        const toolResult = await this.callTool(
-          principal,
-          body.params?.name,
-          body.params?.arguments ?? {},
-        );
+        const params = isRecord(body.params) ? body.params : {};
+        const toolResult = await this.callTool(principal, {
+          name: params.name,
+          args: params.arguments ?? {},
+        });
         result = {
           content: [{ type: 'text', text: JSON.stringify(toolResult) }],
           structuredContent: toolResult,
         };
       } else {
-        return res
-          .status(200)
-          .json({
-            jsonrpc: '2.0',
-            id: body.id ?? null,
-            error: { code: -32601, message: 'Method not found' },
-          });
+        return res.status(200).json({
+          jsonrpc: '2.0',
+          id: body.id ?? null,
+          error: { code: -32601, message: 'Method not found' },
+        });
       }
       if (body.id === undefined) return res.status(202).end();
       return res.json({ jsonrpc: '2.0', id: body.id, result });
@@ -350,21 +370,19 @@ export class McpController {
     }
   }
 
-  private async callTool(principal: SessionPrincipal, name: string, args: any) {
-    if (!args || typeof args !== 'object' || Array.isArray(args))
-      throw new BadRequestException('Arguments must be an object');
-    const descriptor = [...readTools, ...writeTools].find(
-      (tool) => tool.name === name,
-    );
-    if (!descriptor) throw new BadRequestException('Unknown tool');
-    this.validateArgs(args, descriptor.inputSchema);
-    if (writeTools.some((tool) => tool.name === name)) {
+  private async callTool(
+    principal: SessionPrincipal,
+    call: { name: unknown; args: unknown },
+  ) {
+    this.validateCall(call);
+    if (isWrite(call)) {
       if (principal.permission !== 'write')
         throw new ForbiddenException('MCP token lacks write access');
-      return this.mutate(principal.ownerId, name, args);
+      return this.mutate(principal.ownerId, call);
     }
-    const page = args.page ?? 1,
-      limit = args.limit ?? 20;
+    const { name, args } = call;
+    const page = 'page' in args ? (args.page ?? 1) : 1;
+    const limit = 'limit' in args ? (args.limit ?? 20) : 20;
     if (
       !Number.isInteger(page) ||
       page < 1 ||
@@ -434,20 +452,27 @@ export class McpController {
       if (name === 'get_applications_by_date_range')
         return this.page(summaries, page, limit);
       const paged = this.page(summaries, page, limit);
-      const groups = new Map<string, any>();
+      type Summary = (typeof summaries)[number];
+      const groups = new Map<
+        string,
+        Summary['company'] & { applications: Omit<Summary, 'company'>[] }
+      >();
       for (const row of paged.items) {
-        const group = groups.get(row.company.id) ?? {
-          id: row.company.id,
-          name: row.company.name,
-          applications: [],
-        };
+        let group = groups.get(row.company.id);
+        if (!group) {
+          group = {
+            id: row.company.id,
+            name: row.company.name,
+            applications: [],
+          };
+          groups.set(row.company.id, group);
+        }
         group.applications.push({
           id: row.id,
           jobTitle: row.jobTitle,
           appliedAt: row.appliedAt,
           currentState: row.currentState,
         });
-        groups.set(row.company.id, group);
       }
       return { ...paged, items: [...groups.values()] };
     }
@@ -483,7 +508,7 @@ export class McpController {
     throw new BadRequestException('Unknown tool');
   }
 
-  private async mutate(ownerId: string, name: string, args: any) {
+  private async mutate(ownerId: string, { name, args }: WriteCall) {
     if (name === 'update_company') {
       const { companyId, ...changes } = args;
       if (!companyId || !Object.keys(changes).length)
@@ -592,16 +617,12 @@ export class McpController {
   }
 
   private dateRange(fromValue: unknown, toValue: unknown) {
-    const valid = (value: unknown) =>
+    const valid = (value: unknown): value is string =>
       typeof value === 'string' &&
       /^\d{4}-\d{2}-\d{2}$/.test(value) &&
       !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`)) &&
       new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
-    if (
-      !valid(fromValue) ||
-      !valid(toValue) ||
-      (fromValue as string) > (toValue as string)
-    )
+    if (!valid(fromValue) || !valid(toValue) || fromValue > toValue)
       throw new BadRequestException(
         'from and to must be real YYYY-MM-DD dates with from <= to',
       );
@@ -631,8 +652,19 @@ export class McpController {
     return new Date(value).toISOString();
   }
 
-  private validateArgs(args: Record<string, unknown>, schema: any) {
-    const properties = schema.properties as Record<string, any>;
+  private validateCall(call: {
+    name: unknown;
+    args: unknown;
+  }): asserts call is ReadCall | WriteCall {
+    const { name, args } = call;
+    if (!isRecord(args))
+      throw new BadRequestException('Arguments must be an object');
+    const descriptor = [...readTools, ...writeTools].find(
+      (tool) => tool.name === name,
+    );
+    if (!descriptor) throw new BadRequestException('Unknown tool');
+    const schema: InputSchema = descriptor.inputSchema;
+    const properties = schema.properties;
     for (const key of Object.keys(args)) {
       if (!Object.prototype.hasOwnProperty.call(properties, key))
         throw new BadRequestException(`Unknown input: ${key}`);
@@ -650,14 +682,18 @@ export class McpController {
         throw new BadRequestException(`${key} must be a string`);
       if (
         property.type === 'integer' &&
-        (!Number.isInteger(value) ||
-          (property.minimum && (value as number) < property.minimum) ||
-          (property.maximum && (value as number) > property.maximum))
+        (typeof value !== 'number' ||
+          !Number.isInteger(value) ||
+          (property.minimum && value < property.minimum) ||
+          (property.maximum && value > property.maximum))
       )
         throw new BadRequestException(`${key} must be an integer in range`);
       if (property.type === 'boolean' && typeof value !== 'boolean')
         throw new BadRequestException(`${key} must be a boolean`);
-      if (property.enum && !property.enum.includes(value))
+      if (
+        property.enum &&
+        (typeof value !== 'string' || !property.enum.includes(value))
+      )
         throw new BadRequestException(`${key} has an unsupported value`);
       if (
         ['companyId', 'applicationId', 'jobBoardId', 'name', 'title'].includes(

@@ -3,7 +3,7 @@ import {
   InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { Request, Response } from 'express';
+
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
@@ -15,7 +15,7 @@ const makeRequest = (userId?: string) => {
     destroy: jest.fn((cb: (err: Error | null) => void) => cb(null)),
   };
 
-  return { session } as unknown as Request;
+  return { session };
 };
 
 const makeResponse = () => {
@@ -25,7 +25,7 @@ const makeResponse = () => {
     send: jest.fn(),
   };
 
-  return response as unknown as Response;
+  return response;
 };
 
 describe('AuthController', () => {
@@ -69,7 +69,7 @@ describe('AuthController', () => {
         req,
       );
 
-      const session = (req as any).session;
+      const session = req.session;
 
       expect(mockAuthService.validateUser).toHaveBeenCalledWith({
         email: 'test@example.com',
@@ -86,7 +86,7 @@ describe('AuthController', () => {
 
     it('propagates session regeneration failures', async () => {
       const req = makeRequest();
-      const session = (req as any).session;
+      const session = req.session;
       session.regenerate.mockImplementationOnce(
         (cb: (err: Error | null) => void) => cb(new Error('regenerate failed')),
       );
@@ -104,7 +104,7 @@ describe('AuthController', () => {
 
     it('propagates session save failures', async () => {
       const req = makeRequest();
-      const session = (req as any).session;
+      const session = req.session;
       session.save.mockImplementationOnce((cb: (err: Error | null) => void) =>
         cb(new Error('save failed')),
       );
@@ -126,16 +126,16 @@ describe('AuthController', () => {
 
       await controller.logout(req, res);
 
-      expect((req as any).session.destroy).toHaveBeenCalledTimes(1);
-      expect((res as any).clearCookie).toHaveBeenCalledWith('connect.sid');
-      expect((res as any).status).toHaveBeenCalledWith(204);
-      expect((res as any).send).toHaveBeenCalledTimes(1);
+      expect(req.session.destroy).toHaveBeenCalledTimes(1);
+      expect(res.clearCookie).toHaveBeenCalledWith('connect.sid');
+      expect(res.status).toHaveBeenCalledWith(204);
+      expect(res.send).toHaveBeenCalledTimes(1);
     });
 
     it('throws InternalServerErrorException when destroy fails', async () => {
       const req = makeRequest('user-123');
       const res = makeResponse();
-      (req as any).session.destroy.mockImplementationOnce(
+      req.session.destroy.mockImplementationOnce(
         (cb: (err: Error | null) => void) => cb(new Error('destroy failed')),
       );
 
@@ -143,7 +143,7 @@ describe('AuthController', () => {
         InternalServerErrorException,
       );
 
-      expect((res as any).clearCookie).not.toHaveBeenCalled();
+      expect(res.clearCookie).not.toHaveBeenCalled();
     });
   });
 

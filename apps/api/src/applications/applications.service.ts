@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { fingerprint } from './match.service';
 import {
@@ -12,7 +13,6 @@ import {
   CreateApplicationDto,
   UpdateApplicationDto,
   MoveApplicationDto,
-  UpdateTransitionDto,
   AppState,
   WorkLocationType,
 } from './dto/application.dto';
@@ -150,7 +150,11 @@ export class ApplicationsService {
         },
         {} as Record<
           AppState,
-          { total: number; hasMore: boolean; items: Array<any> }
+          {
+            total: number;
+            hasMore: boolean;
+            items: (typeof stateResults)[number]['items'];
+          }
         >,
       ),
     };
@@ -192,7 +196,7 @@ export class ApplicationsService {
       limit = 20,
     } = options;
 
-    const where: any = { ownerId };
+    const where: Prisma.ApplicationWhereInput = { ownerId };
 
     if (state) {
       where.currentState = state;
@@ -233,7 +237,9 @@ export class ApplicationsService {
       };
     }
 
-    let orderBy: any = { updatedAt: order };
+    let orderBy: Prisma.ApplicationFindManyArgs['orderBy'] = {
+      updatedAt: order,
+    };
     if (sort === 'company') {
       orderBy = { company: { name: order } };
     } else if (sort === 'appliedAt') {
@@ -584,7 +590,7 @@ export class ApplicationsService {
       data: {
         currentState: toState as PrismaAppState,
         // Set appliedAt when transitioning to APPLIED (only if not already set)
-        ...(toState === 'APPLIED' &&
+        ...(toState === AppState.APPLIED &&
           !app.appliedAt && { appliedAt: new Date() }),
       },
     });

@@ -1,3 +1,4 @@
+import type { AuthenticatedRequest } from '../auth/session';
 import { MatchService } from './match.service';
 import {
   Controller,
@@ -13,7 +14,7 @@ import {
   HttpStatus,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
+
 import { ApplicationsService } from './applications.service';
 import {
   CreateApplicationDto,
@@ -24,8 +25,6 @@ import {
 } from './dto/application.dto';
 import { AuthGuard } from '../auth/auth.guard';
 
-type SessionRequest = { session: { userId: string } };
-
 @Controller('applications')
 @UseGuards(AuthGuard)
 export class ApplicationsController {
@@ -35,13 +34,13 @@ export class ApplicationsController {
   ) {}
 
   @Post(':id/score/preview')
-  preview(@Req() req: SessionRequest, @Param('id') id: string) {
+  preview(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
     return this.matches.preview(req.session.userId, id);
   }
 
   @Post(':id/score')
   score(
-    @Req() req: SessionRequest,
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() body: Record<string, unknown>,
   ) {
@@ -50,7 +49,7 @@ export class ApplicationsController {
 
   @Get()
   async findAll(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query('state') state?: AppState,
     @Query('applicationId') applicationId?: string,
     @Query('companyId') companyId?: string,
@@ -70,7 +69,7 @@ export class ApplicationsController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.applicationsService.findAll(ownerId, {
       state,
       applicationId,
@@ -87,10 +86,10 @@ export class ApplicationsController {
 
   @Get('board')
   async getBoard(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query('limitPerState') limitPerState?: string,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.applicationsService.getBoardData(
       ownerId,
       limitPerState ? parseInt(limitPerState, 10) : undefined,
@@ -98,45 +97,48 @@ export class ApplicationsController {
   }
 
   @Get(':id')
-  async findOne(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async findOne(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     return this.applicationsService.findOne(id, ownerId);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Req() req: Request, @Body() dto: CreateApplicationDto) {
-    const ownerId = (req.session as any).userId;
+  async create(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateApplicationDto,
+  ) {
+    const ownerId = req.session.userId;
     return this.applicationsService.create(ownerId, dto);
   }
 
   @Patch(':id')
   async update(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: UpdateApplicationDto,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.applicationsService.update(id, ownerId, dto);
   }
 
   @Post(':id/move')
   async move(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: MoveApplicationDto,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.applicationsService.move(id, ownerId, dto);
   }
 
   @Patch(':id/transitions/:transitionId')
   async updateTransition(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('transitionId') transitionId: string,
     @Body() dto: UpdateTransitionDto,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.applicationsService.updateTransition(
       transitionId,
       ownerId,
@@ -145,33 +147,36 @@ export class ApplicationsController {
   }
 
   @Post(':id/reset')
-  async reset(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async reset(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     return this.applicationsService.reset(id, ownerId);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async remove(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     await this.applicationsService.remove(id, ownerId);
   }
 
   @Get('analytics/sankey')
-  async getSankey(@Req() req: Request) {
-    const ownerId = (req.session as any).userId;
+  async getSankey(@Req() req: AuthenticatedRequest) {
+    const ownerId = req.session.userId;
     return this.applicationsService.getSankeyData(ownerId);
   }
 
   @Get('analytics/stats')
-  async getStats(@Req() req: Request) {
-    const ownerId = (req.session as any).userId;
+  async getStats(@Req() req: AuthenticatedRequest) {
+    const ownerId = req.session.userId;
     return this.applicationsService.getDashboardStats(ownerId);
   }
 
   @Get('analytics/timeline')
-  async getTimeline(@Req() req: Request, @Query('days') days?: string) {
-    const ownerId = (req.session as any).userId;
+  async getTimeline(
+    @Req() req: AuthenticatedRequest,
+    @Query('days') days?: string,
+  ) {
+    const ownerId = req.session.userId;
     return this.applicationsService.getDailyTimeline(
       ownerId,
       days ? parseInt(days, 10) : undefined,
@@ -179,23 +184,23 @@ export class ApplicationsController {
   }
 
   @Get('analytics/swimlane')
-  async getSwimlane(@Req() req: Request) {
-    const ownerId = (req.session as any).userId;
+  async getSwimlane(@Req() req: AuthenticatedRequest) {
+    const ownerId = req.session.userId;
     return this.applicationsService.getSwimlaneData(ownerId);
   }
 
   @Get('analytics/distribution/work-location')
-  async getWorkLocationDistribution(@Req() req: Request) {
-    const ownerId = (req.session as any).userId;
+  async getWorkLocationDistribution(@Req() req: AuthenticatedRequest) {
+    const ownerId = req.session.userId;
     return this.applicationsService.getWorkLocationDistribution(ownerId);
   }
 
   @Get('analytics/distribution/tags')
   async getTagDistribution(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query('limit') limit?: string,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.applicationsService.getTagDistribution(
       ownerId,
       limit ? parseInt(limit, 10) : undefined,
@@ -203,14 +208,14 @@ export class ApplicationsController {
   }
 
   @Get('analytics/distribution/hot-interviews')
-  async getHotInterviews(@Req() req: Request) {
-    const ownerId = (req.session as any).userId;
+  async getHotInterviews(@Req() req: AuthenticatedRequest) {
+    const ownerId = req.session.userId;
     return this.applicationsService.getHotInterviews(ownerId);
   }
 
   @Post('clean-hot')
-  async cleanHot(@Req() req: Request) {
-    const ownerId = (req.session as any).userId;
+  async cleanHot(@Req() req: AuthenticatedRequest) {
+    const ownerId = req.session.userId;
     return this.applicationsService.cleanHot(ownerId);
   }
 }

@@ -1,3 +1,4 @@
+import type { AuthenticatedRequest } from '../auth/session';
 import {
   Controller,
   Get,
@@ -12,7 +13,7 @@ import {
   HttpStatus,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
+
 import { CompaniesService } from './companies.service';
 import {
   CreateCompanyDto,
@@ -28,7 +29,7 @@ export class CompaniesController {
 
   @Get()
   async findAll(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query('search') search?: string,
     @Query('tag') tag?: string,
     @Query('filter') filter?: 'star' | 'revisit' | 'all',
@@ -38,7 +39,7 @@ export class CompaniesController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.companiesService.findAll(
       ownerId,
       search,
@@ -52,49 +53,52 @@ export class CompaniesController {
   }
 
   @Get(':id')
-  async findOne(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async findOne(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     return this.companiesService.findOne(id, ownerId);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Req() req: Request, @Body() dto: CreateCompanyDto) {
-    const ownerId = (req.session as any).userId;
+  async create(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateCompanyDto,
+  ) {
+    const ownerId = req.session.userId;
     return this.companiesService.create(ownerId, dto);
   }
 
   @Patch(':id')
   async update(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: UpdateCompanyDto,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.companiesService.update(id, ownerId, dto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async remove(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     await this.companiesService.remove(id, ownerId);
   }
 
   @Get(':id/visits')
-  async getVisits(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async getVisits(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     return this.companiesService.getVisits(id, ownerId);
   }
 
   @Post(':id/visits')
   @HttpCode(HttpStatus.CREATED)
   async createVisit(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: CreateCompanyVisitDto,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.companiesService.createVisit(id, ownerId, dto);
   }
 }

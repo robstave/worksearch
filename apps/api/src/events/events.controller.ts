@@ -1,3 +1,5 @@
+import type { EventType } from '@prisma/client';
+import type { AuthenticatedRequest } from '../auth/session';
 import {
   Controller,
   Get,
@@ -12,7 +14,7 @@ import {
   HttpStatus,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
+
 import { EventsService } from './events.service';
 import { CreateEventDto, UpdateEventDto } from './dto/event.dto';
 import { AuthGuard } from '../auth/auth.guard';
@@ -24,14 +26,14 @@ export class EventsController {
 
   @Get()
   async findAll(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('companyId') companyId?: string,
     @Query('applicationId') applicationId?: string,
-    @Query('type') type?: string,
+    @Query('type') type?: EventType,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.eventsService.findAll(ownerId, {
       from,
       to,
@@ -42,32 +44,32 @@ export class EventsController {
   }
 
   @Get(':id')
-  async findOne(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async findOne(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     return this.eventsService.findOne(id, ownerId);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Req() req: Request, @Body() dto: CreateEventDto) {
-    const ownerId = (req.session as any).userId;
+  async create(@Req() req: AuthenticatedRequest, @Body() dto: CreateEventDto) {
+    const ownerId = req.session.userId;
     return this.eventsService.create(ownerId, dto);
   }
 
   @Patch(':id')
   async update(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: UpdateEventDto,
   ) {
-    const ownerId = (req.session as any).userId;
+    const ownerId = req.session.userId;
     return this.eventsService.update(id, ownerId, dto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    const ownerId = (req.session as any).userId;
+  async remove(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const ownerId = req.session.userId;
     await this.eventsService.remove(id, ownerId);
   }
 }

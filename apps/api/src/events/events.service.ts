@@ -1,3 +1,4 @@
+import type { EventType, Prisma } from '@prisma/client';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto, UpdateEventDto } from './dto/event.dto';
@@ -13,10 +14,10 @@ export class EventsService {
       to?: string;
       companyId?: string;
       applicationId?: string;
-      type?: string;
+      type?: EventType;
     } = {},
   ) {
-    const where: any = { ownerId };
+    const where: Prisma.EventWhereInput = { ownerId };
 
     if (options.from || options.to) {
       where.scheduledAt = {};
@@ -148,7 +149,7 @@ export class EventsService {
       data: {
         ownerId,
         title: dto.title,
-        type: (dto.type as any) || 'NONE',
+        type: dto.type || 'NONE',
         scheduledAt: new Date(dto.scheduledAt),
         notesMd: dto.notesMd || '',
         confirmed: dto.confirmed ?? false,
@@ -222,7 +223,7 @@ export class EventsService {
       throw new NotFoundException('Event not found');
     }
 
-    const data: any = {};
+    const data: Prisma.EventUncheckedUpdateInput = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.type !== undefined) data.type = dto.type;
     if (dto.scheduledAt !== undefined)

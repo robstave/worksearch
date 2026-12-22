@@ -1,10 +1,4 @@
-import {
-  IsString,
-  IsOptional,
-  IsUrl,
-  MinLength,
-  IsBoolean,
-} from 'class-validator';
+import { IsString, IsOptional, MinLength, IsBoolean } from 'class-validator';
 
 export class CreateCompanyDto {
   @IsString()

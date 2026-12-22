@@ -58,8 +58,20 @@ Shared Radix-backed tooltips open on hover/focus. Row action menus use a labeled
 
 ## 9. User settings and administration
 
-Profile displays email, role and timezone. Settings saves timezone on the user. Export Data downloads selected application, company and event fields as JSON. Check Hot clears stale priority flags. The admin user table/card menu offers Edit user, Set password, Clear data and Delete user. Self-delete is disabled. Creating or editing users and setting passwords use dialogs. UI errors use inline messages or toasts as appropriate.
+Profile displays email, role, timezone and the shared Job Profile editor. Settings saves timezone on the user. Export Data downloads selected application, company and event fields as JSON. Check Hot clears stale priority flags. The admin user table/card menu offers Edit user, Set password, Clear data and Delete user. Self-delete is disabled. Creating or editing users and setting passwords use dialogs. UI errors use inline messages or toasts as appropriate.
 
 ## 10. Implementation gaps
 
-The creation form displays a Markdown description input, but the current create flow submits the description only when an existing application is saved. The list's Hot sort always puts hot items first even when ascending is requested. Company count links use a name search, so similarly named companies can share search results. These are existing implementation discrepancies. Proposed workflows are recorded in the [backlog](050-future-features.md).
+The list's Hot sort always puts hot items first even when ascending is requested. Company count links use a name search, so similarly named companies can share search results. These are existing implementation discrepancies. Proposed workflows are recorded in the [backlog](050-future-features.md).
+
+## 11. Match scoring
+
+Resources → Resumes and Profile edit the same optional Job Profile. Application
+creation and editing save Job Description and Other Notes independently.
+After saving a posting and linking a resume, aiuser and admin can choose Score
+match or Rescore. Review all four redacted fields, select private text and use
+Mask selection as needed. Cancel to edit originals. Only Run match sends to
+Google Gemini. Contact removal is imperfect. Read-only Score Notes appear as
+plain text beneath the latest score and time. Stale scores remain visible.
+Desktop rows and mobile cards show a numeric badge including zero. Unscored
+applications have no badge. Sorting, filtering and priority flags are unchanged.

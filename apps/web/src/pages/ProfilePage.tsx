@@ -1,3 +1,4 @@
+import { JobProfileEditor } from '@/components/JobProfileEditor';
 import { useAuth } from '../auth';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -13,8 +14,8 @@ export function ProfilePage() {
           <div><dt className="text-sm text-muted-foreground">Role</dt><dd className="capitalize">{user?.role}</dd></div>
           <div><dt className="text-sm text-muted-foreground">Timezone</dt><dd>{user?.timezone || 'Not set'}</dd></div>
         </dl>
-        <p className="mt-6 text-sm text-muted-foreground">More profile options coming soon...</p>
       </Card>
+      <JobProfileEditor />
     </section>
   );
 }

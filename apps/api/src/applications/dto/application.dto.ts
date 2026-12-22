@@ -1,4 +1,14 @@
-import { IsString, IsOptional, IsEnum, MinLength, IsArray, IsDateString, IsBoolean } from 'class-validator';
+import {
+  MaxLength,
+  ValidateIf,
+  IsString,
+  IsOptional,
+  IsEnum,
+  MinLength,
+  IsArray,
+  IsDateString,
+  IsBoolean,
+} from 'class-validator';
 
 export enum AppState {
   INTERESTED = 'INTERESTED',
@@ -43,7 +53,12 @@ export class CreateApplicationDto {
   @IsString()
   salaryRange?: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @MaxLength(20000)
+  otherNotesMd?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   jobDescriptionMd?: string;
 
@@ -99,7 +114,12 @@ export class UpdateApplicationDto {
   @IsString()
   salaryRange?: string | null;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @MaxLength(20000)
+  otherNotesMd?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   jobDescriptionMd?: string;
 

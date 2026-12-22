@@ -164,6 +164,8 @@ export type AppState =
 export type WorkLocationType = 'REMOTE' | 'ONSITE' | 'HYBRID' | 'CONTRACT';
 
 export interface Application {
+  matchScore?: number | null;
+  matchStale?: boolean;
   id: string;
   company: { id: string; name: string };
   jobTitle: string;
@@ -183,6 +185,9 @@ export interface Application {
 }
 
 export interface ApplicationDetail extends Application {
+  scoreNotesMd?: string | null;
+  matchScoredAt?: string | null;
+  otherNotesMd?: string;
   resumeId?: string | null;
   jobDescriptionMd: string;
   easyApply: boolean;
@@ -235,7 +240,7 @@ export const applicationsApi = {
     jobTitle: string;
     jobReqUrl?: string;
     salaryRange?: string;
-    jobDescriptionMd?: string;
+    jobDescriptionMd?: string; otherNotesMd?: string;
     workLocation?: WorkLocationType;
     shady?: boolean;
     longShot?: boolean;
@@ -246,7 +251,7 @@ export const applicationsApi = {
     resumeId?: string | null;
     appliedAt?: string;
   }) => request<Application>('/applications', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: { resumeId?: string | null; jobTitle?: string; jobReqUrl?: string | null; salaryRange?: string | null; jobDescriptionMd?: string; tags?: string[]; workLocation?: WorkLocationType; shady?: boolean; longShot?: boolean; easyApply?: boolean; coverLetter?: boolean; hot?: boolean; appliedAt?: string }) =>
+  update: (id: string, data: { resumeId?: string | null; jobTitle?: string; jobReqUrl?: string | null; salaryRange?: string | null; jobDescriptionMd?: string; otherNotesMd?: string; tags?: string[]; workLocation?: WorkLocationType; shady?: boolean; longShot?: boolean; easyApply?: boolean; coverLetter?: boolean; hot?: boolean; appliedAt?: string }) =>
     request<Application>(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   move: (id: string, toState: AppState, options?: { note?: string; transitionedAt?: string }) =>
     request<{ applicationId: string; fromState: AppState; toState: AppState; transitionedAt: string }>(
@@ -462,4 +467,18 @@ export const adminApi = {
     request<{ message: string }>(`/admin/users/${id}`, { method: 'DELETE' }),
   clearUserData: (id: string) =>
     request<{ message: string }>(`/admin/users/${id}/clear-data`, { method: 'POST' }),
+};
+
+export type JobProfile = { jobProfileMd: string; revision: string };
+export type MatchPreview = {
+  token: string;
+  inputs: Record<'resume' | 'jobDescriptionMd' | 'otherNotesMd' | 'jobProfileMd', string>;
+};
+const profilePath = '/auth/profile/job-profile';
+export const matchApi = {
+  profile: () => request<JobProfile>(profilePath),
+  save: (data: JobProfile) => request<JobProfile>(profilePath, { method: 'PATCH', body: JSON.stringify(data) }),
+  preview: (id: string) => request<MatchPreview>(`/applications/${id}/score/preview`, { method: 'POST' }),
+  score: (id: string, data: MatchPreview) => request<Pick<ApplicationDetail, 'matchScore' | 'scoreNotesMd' | 'matchScoredAt'>>(
+    `/applications/${id}/score`, { method: 'POST', body: JSON.stringify(data) }),
 };

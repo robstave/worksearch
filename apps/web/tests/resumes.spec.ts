@@ -42,13 +42,21 @@ test('review locally, save explicitly and fork only the current application', as
   try {
     await post(session, '/auth/login', user);
     const company = await post(session, '/companies', { name: 'Example Research' });
-    const appData = { companyId: company.id, jobTitle: 'Fixture role' };
+    const appData = { companyId: company.id, jobTitle: 'Fixture role',
+      jobDescriptionMd: 'Synthetic posting', otherNotesMd: 'Optional note' };
     const first = await post(session, '/applications', appData);
     await page.goto('/resources/resumes');
     const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const profile = page.getByLabel('Job Profile', { exact: true });
+    await profile.fill('Target senior IC roles.');
+    await button('Save Job Profile').click();
+    await expect(page.getByText('Job Profile saved.', { exact: true })).toBeVisible();
+    await page.goto('/profile');
+    await expect(profile).toHaveValue('Target senior IC roles.');
+    await page.goto('/resources/resumes');
     await button('Add resume').click();
     const text = page.getByLabel('Resume text', { exact: true });
-    const selection = page.getByLabel('Saved resume');
+    const selection = page.getByLabel('Saved resume', { exact: true });
     const requests: { url: string; method: string; body: string | null }[] = [];
     context.on('request', r => requests.push({ url: r.url(), method: r.method(), body: r.postData() }));
     const file = page.locator('input[type=file]');
@@ -119,16 +127,22 @@ test('review locally, save explicitly and fork only the current application', as
     await expect(selection).toHaveValue('');
     expect((await session.post(api + '/resumes', { data: { key: 'Analyst', text: 'Duplicate' } })).status()).toBe(409);
     const listing = await (await session.get(api + '/resumes')).json();
-    expect(listing.map(Object.keys)).toEqual([['id','key'], ['id','key']]);
+    expect(listing.map(Object.keys)).toEqual([
+      ['id', 'key', 'applicationCount'], ['id', 'key', 'applicationCount'],
+    ]);
+    expect(JSON.stringify(listing)).not.toContain('Target senior IC roles.');
     const getApp = await (await session.get(api + '/applications/' + first.id)).json();
     expect(JSON.stringify(getApp)).not.toContain('Adjusted [phone]');
+    expect(getApp).toMatchObject({ jobDescriptionMd: appData.jobDescriptionMd, otherNotesMd: appData.otherNotesMd,
+      matchScore: null, scoreNotesMd: null });
+    expect((await session.post(api + '/applications/' + first.id + '/score/preview')).status()).toBe(403);
     expect(await (await admin.get(api + '/resumes')).json()).not.toContainEqual(expect.objectContaining({ id: original }));
     expect((await admin.get(api + '/resumes/' + original)).status()).toBe(404);
     const otherContext = await page.context().browser()!.newContext({ storageState: await admin.storageState(), baseURL });
     try {
       const otherPage = await otherContext.newPage();
       await otherPage.goto('/applications/new');
-      await expect(otherPage.getByLabel('Saved resume')).toBeVisible();
+      await expect(otherPage.getByLabel('Saved resume', { exact: true })).toBeVisible();
       await expect(otherPage.locator('#resume-selection option[value="' + original + '"]')).toHaveCount(0);
     } finally { await otherContext.close(); }
     const draft = await (await session.get(api + '/resumes/' + original)).json();

@@ -1,10 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, RequestMethod } from '@nestjs/common';
+import { json } from 'express';
 import session from 'express-session';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  // A mask character can require three bytes per original ASCII character.
+  app.use(json({ limit: '256kb' }));
   const isProduction = process.env.NODE_ENV === 'production';
   const appSecret = process.env.APP_SECRET;
 

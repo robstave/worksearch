@@ -73,6 +73,24 @@ The current avatar export assembles a JSON file from ordinary owner-scoped list 
 
 ## Resumes
 
-All routes require a session. GET /resumes lists only the owner's IDs and keys. GET /resumes/:id returns that owner's reviewed text and revision. POST /resumes accepts a key and plain text. PATCH /resumes/:id accepts key, text and the revision read by the editor. Writes return the ID and key. Duplicate keys and stale revisions produce a conflict.
+All routes require a session. GET /resumes lists only the owner’s IDs, keys and linked application counts. GET /resumes/:id returns that owner's reviewed text and revision. POST /resumes accepts a key and plain text. PATCH /resumes/:id accepts key, text and the revision read by the editor. Writes return the ID and key. Duplicate keys and stale revisions produce a conflict.
 
 Application create/update accepts an optional resumeId. Null clears it and omission on update preserves it. Application detail includes the ID. PATCH /resumes/:id/applications/:applicationId takes the same reviewed draft and checks the current link. When shared, it creates a uniquely named copy and relinks the current application in one transaction.
+
+### Job Profile and application match
+
+All routes use the session owner. GET /auth/profile/job-profile returns
+`{jobProfileMd, revision}`. PATCH requires those two strings only, with 409
+for a stale revision. Empty text clears. Application POST and PATCH accept
+independent jobDescriptionMd and otherNotesMd strings. Omission preserves
+existing values. Job Profile and Other Notes are limited to 20,000 characters each.
+Scores and generated notes cannot be set through ordinary writes.
+
+Application list and detail include matchScore (nullable) and matchStale.
+Detail also includes otherNotesMd, scoreNotesMd and matchScoredAt.
+Only aiuser and admin may POST /applications/:id/score/preview to receive
+`{token, inputs: {resume, jobDescriptionMd, otherNotesMd, jobProfileMd}}`.
+POST /applications/:id/score confirms this shape. Only same-position substitutions
+with █ are accepted (one per UTF-16 code unit). A new preview supersedes the
+old token. Success returns matchScore, scoreNotesMd, matchScoredAt and provenance.
+See [070](070-application-match-score.md#7-proposed-api-contract) for error cases.

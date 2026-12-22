@@ -51,3 +51,20 @@ Deleting a company cascades to its applications and visits. Deleting an applicat
 ### Resume
 
 A Resume has a stable ID, owner ID, owner-unique readable key, reviewed plain text and revision for concurrent edits. Application.resumeId is nullable. A composite foreign key enforces matching ownership. PDF bytes and drafts stay on the device.
+
+### Application match
+
+Each User owns one optional Markdown jobProfileMd and independent profileRevision.
+Application keeps jobDescriptionMd unchanged and adds otherNotesMd (default empty).
+matchTextRevision changes when either application text changes. matchScore (integer
+0–100), scoreNotesMd, matchScoredAt and matchFingerprint start null. The fingerprint
+covers the text revision, linked resume ID/revision, profile revision and rubric hash.
+A later change marks the result stale and preserves its explanation.
+
+ApplicationScoreRun is appended in the same transaction as the latest pair.
+It records the validated output, provider/model, rubric version and SHA-256,
+resume ID/revision, profile revision, reviewed input snapshots and timestamp.
+Snapshots are sensitive. They stay local for the lifetime of the application,
+including after source edits or profile clearing. Application or owner deletion
+cascades to runs. Admin Clear data also clears the profile. Lists, MCP and
+ordinary exports do not include snapshots.

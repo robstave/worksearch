@@ -4,6 +4,17 @@ import * as bcrypt from 'bcrypt';
 import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
+function publicUser({
+  id,
+  email,
+  role,
+  timezone,
+  createdAt,
+  updatedAt,
+}: import('@prisma/client').User) {
+  return { id, email, role, timezone, createdAt, updatedAt };
+}
+
 @Injectable()
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
@@ -17,15 +28,17 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+    const isPasswordValid = await bcrypt.compare(
+      dto.password,
+      user.passwordHash,
+    );
 
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
     // Return user without passwordHash
-    const { passwordHash, ...result } = user;
-    return result;
+    return publicUser(user);
   }
 
   async getUserById(id: string) {
@@ -37,8 +50,7 @@ export class AuthService {
       return null;
     }
 
-    const { passwordHash, ...result } = user;
-    return result;
+    return publicUser(user);
   }
 
   async updateProfile(id: string, dto: UpdateProfileDto) {
@@ -57,7 +69,6 @@ export class AuthService {
       },
     });
 
-    const { passwordHash, ...result } = updated;
-    return result;
+    return publicUser(updated);
   }
 }

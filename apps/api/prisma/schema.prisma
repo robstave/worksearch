@@ -52,6 +52,8 @@ enum EventType {
 }
 
 model User {
+  jobProfileMd String @default("")
+  profileRevision String @default("initial")
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
@@ -165,6 +167,13 @@ model Application {
   jobReqUrl        String?
   salaryRange      String?
   jobDescriptionMd String
+  otherNotesMd String @default("")
+  matchScore Int?
+  scoreNotesMd String?
+  matchScoredAt DateTime?
+  matchFingerprint String?
+  matchTextRevision String @default("initial")
+  scoreRuns ApplicationScoreRun[]
   tagsList         String[] @default([])
 
   currentState     AppState @default(INTERESTED)
@@ -301,4 +310,26 @@ model Event {
   @@index([ownerId, scheduledAt])
   @@index([companyId])
   @@index([applicationId])
+}
+
+model ApplicationScoreRun {
+  id String @id @default(cuid())
+  applicationId String
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  score Int
+  scoreNotesMd String
+  matched String[]
+  missing String[]
+  tip String
+  provider String
+  model String
+  rubricVersion String
+  rubricHash String
+  resumeId String
+  resumeRevision String
+  profileRevision String
+  inputs Json
+  scoredAt DateTime
+
+  @@index([applicationId, scoredAt])
 }

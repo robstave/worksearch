@@ -15,6 +15,7 @@ export function makeDraft(app: ApplicationDetail | null, companyId = '') {
     shady: !!app?.shady,
     longShot: !!app?.longShot,
     appliedAt: app?.appliedAt ? getApplicationDateValue(app.appliedAt) : getLocalDateValue(),
+    otherNotes: app?.otherNotesMd ?? '',
     description: app?.jobDescriptionMd ?? '',
     tags: app?.tags ?? [],
   };

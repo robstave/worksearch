@@ -14,6 +14,7 @@ type ApplicationLink = {
   id?: string;
   linkedId?: string | null;
   selection: string;
+  onEditing: (open: boolean) => void;
   onSelect: (id: string) => void;
   onSave: (summary: ResumeSummary) => void;
 };
@@ -38,7 +39,7 @@ export function ResumePanel({ application, disabled, onSaved }: { application?: 
   async function open() {
     setBusy(true);
     setNotice('');
-    try { setDraft(await resumesApi.get(selection)); }
+    try { setDraft(await resumesApi.get(selection)); application?.onEditing(true); }
     catch { setNotice('Could not open this resume.'); }
     finally { setBusy(false); }
   }
@@ -66,7 +67,7 @@ export function ResumePanel({ application, disabled, onSaved }: { application?: 
       setSelected(result.id);
       application?.onSave(result);
       onSaved?.();
-      setDraft(null);
+      setDraft(null); application?.onEditing(false);
       setNotice('');
       toast(application ? 'Linked resume saved: ' + result.key : 'Resume saved.', 'success');
     } catch (err) { setNotice(err instanceof Error ? err.message : 'Could not save this resume.'); }
@@ -115,7 +116,7 @@ export function ResumePanel({ application, disabled, onSaved }: { application?: 
           setDraft({ ...draft, text: scrubResume(draft.text) }); setNotice('Review the edited text before saving.');
         }}>Scrub email and phone</Button>
         <Button type="button" disabled={!draft.key.trim() || !draft.text.trim()} onClick={save}>Save resume</Button>
-        <Button type="button" variant="outline" onClick={() => { setDraft(null); setNotice(''); }}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={() => { setDraft(null); application?.onEditing(false); setNotice(''); }}>Cancel</Button>
       </div>
     </div>}
     {notice && <p role="status">{notice}</p>}

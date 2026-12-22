@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   Injectable,
   NotFoundException,
@@ -215,6 +216,10 @@ export class AdminService {
 
     // Delete all user's data but keep the user account
     await this.prisma.$transaction([
+      this.prisma.user.updateMany({
+        where: { id, jobProfileMd: { not: '' } },
+        data: { jobProfileMd: '', profileRevision: randomUUID() },
+      }),
       this.prisma.application.deleteMany({ where: { ownerId: id } }),
       this.prisma.company.deleteMany({ where: { ownerId: id } }),
       this.prisma.jobBoard.deleteMany({ where: { ownerId: id } }),

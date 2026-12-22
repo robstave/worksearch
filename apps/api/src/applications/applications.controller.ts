@@ -1,3 +1,4 @@
+import { MatchService } from './match.service';
 import {
   Controller,
   Get,
@@ -23,10 +24,29 @@ import {
 } from './dto/application.dto';
 import { AuthGuard } from '../auth/auth.guard';
 
+type SessionRequest = { session: { userId: string } };
+
 @Controller('applications')
 @UseGuards(AuthGuard)
 export class ApplicationsController {
-  constructor(private readonly applicationsService: ApplicationsService) {}
+  constructor(
+    private readonly applicationsService: ApplicationsService,
+    private readonly matches: MatchService,
+  ) {}
+
+  @Post(':id/score/preview')
+  preview(@Req() req: SessionRequest, @Param('id') id: string) {
+    return this.matches.preview(req.session.userId, id);
+  }
+
+  @Post(':id/score')
+  score(
+    @Req() req: SessionRequest,
+    @Param('id') id: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.matches.score(req.session.userId, id, body);
+  }
 
   @Get()
   async findAll(

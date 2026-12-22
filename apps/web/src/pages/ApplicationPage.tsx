@@ -1,3 +1,4 @@
+import { MatchPanel } from '@/components/MatchPanel';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { applicationsApi, type ApplicationDetail, type AppState } from '@/api';
@@ -71,6 +72,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
   const { requestConfirmation, confirmationDialog } = useConfirmDialog();
   const initialCompany = location.state as { companyId?: string; companyName?: string } | null;
   const [draft, setDraft] = useState(() => makeDraft(application, initialCompany?.companyId));
+  const [editingResume, setEditingResume] = useState(false);
   const [editingUrl, setEditingUrl] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -104,6 +106,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
 
     const salaryRange = draft.salaryRange.trim() || null;
     const fields = {
+      jobDescriptionMd: draft.description, otherNotesMd: draft.otherNotes,
       resumeId: application && draft.resumeId === (application.resumeId ?? '') ? undefined : draft.resumeId || null,
       jobTitle, workLocation: draft.workLocation || undefined,
       easyApply: draft.easyApply, coverLetter: draft.coverLetter, hot: draft.hot, shady: draft.shady, longShot: draft.longShot,
@@ -120,7 +123,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
         await applicationsApi.update(application.id, {
           ...fields, jobReqUrl: changed ? href : undefined,
           salaryRange: salaryRange === (application.salaryRange ?? null) ? undefined : salaryRange,
-          appliedAt: draft.appliedAt || undefined, jobDescriptionMd: draft.description, tags: draft.tags,
+          appliedAt: draft.appliedAt || undefined, tags: draft.tags,
         });
         if (closeAfter) navigate('/applications/list');
         else {
@@ -191,11 +194,14 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
               applicationTitle: `${application.company.name} — ${application.jobTitle}` },
           })}>📅 Add Event</Button>}
         </div>
-        <ResumePanel application={{ id: application?.id, linkedId: application?.resumeId, selection: draft.resumeId,
+        <ResumePanel application={{ onEditing: setEditingResume, id: application?.id, linkedId: application?.resumeId, selection: draft.resumeId,
           onSelect: id => update('resumeId', id), onSave: resume => {
             update('resumeId', resume.id);
-            if (application) onRefresh({ ...application, resumeId: resume.id });
+            if (application) applicationsApi.get(application.id).then(onRefresh).catch(() => toast('Reload to check match status.', 'destructive'));
           } }} disabled={saving} />
+        {application ? <MatchPanel app={application} refresh={onRefresh} dirty={saving || editingResume || draft.resumeId !== (application.resumeId ?? '') ||
+          draft.description !== application.jobDescriptionMd || draft.otherNotes !== (application.otherNotesMd ?? '')} />
+          : <p className="my-4 text-sm text-muted-foreground">Save the application before scoring a match.</p>}
         <ApplicationFields draft={draft} update={update} application={application} companyName={initialCompany?.companyName}
           saving={saving} editingUrl={editingUrl} setEditingUrl={setEditingUrl} />
         {moves.length > 0 && <fieldset className="mt-6 flex flex-wrap gap-2">

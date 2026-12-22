@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { fingerprint } from './match.service';
 import {
   Injectable,
   NotFoundException,
@@ -199,7 +201,9 @@ export class ApplicationsService {
     const [applications, total] = await Promise.all([
       this.prisma.application.findMany({
         where,
+        omit: { otherNotesMd: true, jobDescriptionMd: true, scoreNotesMd: true },
         include: {
+          resume: { select: { revision: true } },
           company: { select: { id: true, name: true } },
           transitions: {
             orderBy: { transitionedAt: 'desc' },
@@ -213,8 +217,16 @@ export class ApplicationsService {
       this.prisma.application.count({ where }),
     ]);
 
+    const profile = applications.some(a => a.matchScore != null)
+      ? await this.prisma.user.findUniqueOrThrow({
+          where: { id: ownerId },
+          select: { profileRevision: true },
+        })
+      : null;
     return {
       items: applications.map((a) => ({
+        matchScore: a.matchScore,
+        matchStale: a.matchScore != null && !!profile && fingerprint(a,profile.profileRevision) !== a.matchFingerprint,
         id: a.id,
         company: { id: a.company.id, name: a.company.name },
         jobTitle: a.jobTitle,
@@ -247,6 +259,8 @@ export class ApplicationsService {
         transitions: {
           orderBy: { transitionedAt: 'desc' },
         },
+        owner: { select: { profileRevision: true } },
+        resume: { select: { revision: true } },
         applicationEvents: {
           orderBy: { at: 'asc' },
         },
@@ -265,6 +279,11 @@ export class ApplicationsService {
       jobReqUrl: app.jobReqUrl,
       salaryRange: app.salaryRange,
       jobDescriptionMd: app.jobDescriptionMd,
+      otherNotesMd: app.otherNotesMd,
+      matchScore: app.matchScore,
+      scoreNotesMd: app.scoreNotesMd,
+      matchScoredAt: app.matchScoredAt,
+      matchStale: app.matchScore != null && fingerprint(app,app.owner.profileRevision) !== app.matchFingerprint,
       currentState: app.currentState,
       workLocation: app.workLocation,
       shady: app.shady,
@@ -336,6 +355,7 @@ export class ApplicationsService {
         hotDate: dto.hot ? new Date() : null,
         coverLetter: dto.coverLetter ?? false,
         jobDescriptionMd: dto.jobDescriptionMd ?? '',
+        otherNotesMd: dto.otherNotesMd ?? '',
         currentState: initialState as PrismaAppState,
         appliedAt,
         transitions: {
@@ -360,6 +380,7 @@ export class ApplicationsService {
       jobReqUrl: app.jobReqUrl,
       salaryRange: app.salaryRange,
       jobDescriptionMd: app.jobDescriptionMd,
+      otherNotesMd: app.otherNotesMd,
       currentState: app.currentState,
       workLocation: app.workLocation,
       shady: app.shady,
@@ -401,6 +422,9 @@ export class ApplicationsService {
         ...(dto.jobTitle !== undefined && { jobTitle: dto.jobTitle }),
         ...(dto.jobReqUrl !== undefined && { jobReqUrl: dto.jobReqUrl }),
         ...(dto.salaryRange !== undefined && { salaryRange: dto.salaryRange?.trim() || null }),
+        otherNotesMd: dto.otherNotesMd,
+        matchTextRevision: (dto.jobDescriptionMd !== undefined && dto.jobDescriptionMd !== app.jobDescriptionMd)
+          || (dto.otherNotesMd !== undefined && dto.otherNotesMd !== app.otherNotesMd) ? randomUUID() : undefined,
         ...(dto.jobDescriptionMd !== undefined && { jobDescriptionMd: dto.jobDescriptionMd }),
         ...(dto.tags !== undefined && { tagsList: dto.tags }),
         ...(dto.workLocation !== undefined && { workLocation: dto.workLocation }),

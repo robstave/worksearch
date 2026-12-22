@@ -1,3 +1,4 @@
+import { JobProfileEditor } from '@/components/JobProfileEditor';
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -15,7 +16,6 @@ export function ResumesPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     resumesApi.list()
       .then(items => { if (active) setResumes(items); })
       .catch(error => {
@@ -57,6 +57,7 @@ export function ResumesPage() {
         </div>
       )}
     </Card>
-    <Card className="max-w-2xl"><ResumePanel onSaved={() => setRefreshKey(key => key + 1)} /></Card>
+    <Card className="max-w-2xl"><ResumePanel onSaved={() => { setLoading(true); setRefreshKey(key => key + 1); }} /></Card>
+    <JobProfileEditor />
   </section>;
 }

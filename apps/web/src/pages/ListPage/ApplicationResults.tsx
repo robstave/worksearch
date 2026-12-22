@@ -121,6 +121,7 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                       {app.company.name}
                     </Link>
                     <WorkLocationBadge location={app.workLocation} />
+                    <MatchBadge app={app} />
                   </div>
                   <Link to={`/applications/${app.id}`} onClick={e => e.stopPropagation()} className="inline-flex min-h-10 items-center break-words text-sm text-foreground hover:underline">{app.jobTitle}</Link>
                 </div>
@@ -179,6 +180,7 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                   <td className="px-4 py-3 text-left text-sm text-foreground wrap-anywhere">{app.salaryRange || '—'}</td>
                   <td className="px-4 py-3 text-left">
                     <WorkLocationBadge location={app.workLocation} />
+                    <MatchBadge app={app} />
                   </td>
                   <td className="px-4 py-3 text-left">
                     <Badge
@@ -200,4 +202,12 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
         </div>
     </>
   );
+}
+
+function MatchBadge({ app }: { app: Application }) {
+  if (app.matchScore == null) return null;
+  const label = `Job match: ${app.matchScore} out of 100${app.matchStale ? ', stale' : ''}`;
+  return <Badge title={label} aria-label={label} className="ml-1 tabular-nums">
+    {app.matchScore}{app.matchStale && ' · stale'}
+  </Badge>;
 }

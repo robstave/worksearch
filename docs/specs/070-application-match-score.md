@@ -1,6 +1,6 @@
 # 070 - Gemini application match score
 
-**Status: Draft for review; not implemented.** This feature is the first slice of [#19, LLM grading](https://github.com/robstave/worksearch/issues/19), building on the existing resume editor and linking from #20. Review this specification and the [draft scoring rubric](./070-application-match-rubric.md) before implementing.
+**Status: Implemented.** This is the first slice of [#19](https://github.com/robstave/worksearch/issues/19), with the approved [v0.3 rubric](070-application-match-rubric.md). See [deployment limits](040-deployment.md#optional-gemini-scoring) and [retention](010-domain-model.md#application-match).
 
 ## 1. Goal
 
@@ -99,8 +99,12 @@ For v1 use a fake, non-PII resume and job descriptions; run the provider manuall
 - Verify user role rejection, separate owners and no keys or private inputs in browser logs/server telemetry. No real resume input in tests or fixtures.
 - Later: create a manually invoked eval runner with versioned fake resumes and job descriptions, expected score bands/orderings and prompt-injection fixtures; repeat runs against model/rubric versions to measure variance, not exact match. No default live-model CI or automatic regular evals. Later analytics uses StateTransition (first actual interview, not rejection/screening) and the first eligible pre-outcome score; distinguish applicants still awaiting outcomes.
 
-## 10. Review decisions
+## 10. Implementation decisions
 
-- Confirm proposed rubric weights and how much weight to give self-reported qualifications, global goals and weaknesses in the Job Profile and Other Notes. The selected resume must remain distinguishable from supplemental context. Field design is agreed: `jobDescriptionMd` remains unchanged and `otherNotesMd` and owner-level `jobProfileMd` are added blank by default. Score Notes is AI-generated and paired with the saved score.
-- Confirm initial one score versus separate fit/framing scores in #19, and the proposed minimal append-only run history/snapshot retention.
-- Choose specific Gemini model and limits when ready to implement; no actual credentials or provider calls are needed for this specification.
+Use one score with v0.3 weights. Preserve successful snapshots until application
+deletion. Use the existing single-process session deployment and server-side
+one-use preview tokens. Normalize line endings for review. Additional masks
+replace selected characters in place, so the submitted copies are verifiable
+without accepting added text. A saved change to either application text advances
+its revision, including when an earlier value is subsequently restored. Live
+quality evaluation and outcome analytics remain deferred.

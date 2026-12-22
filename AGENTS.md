@@ -203,7 +203,7 @@ POST   /api/admin/users/:id/clear-data
 | Role | Description |
 |------|-------------|
 | `admin` | Full access + admin panel (user CRUD) |
-| `aiuser` | All user features + AI features (future) |
+| `aiuser` | All user features + AI match scoring |
 | `user` | Standard access: companies, applications, job boards |
 
 ## Common Tasks
@@ -252,4 +252,4 @@ For detailed requirements, see:
 - [docs/specs/040-deployment.md](docs/specs/040-deployment.md) - Deployment notes
 - [docs/specs/050-future-features.md](docs/specs/050-future-features.md) - Backlog / future work
 - [docs/specs/060-local-mcp.md](docs/specs/060-local-mcp.md) - Private Pearl MCP endpoint over Streamable HTTP with owner-bound tokens (no stdio)
-- [docs/specs/070-application-match-score.md](docs/specs/070-application-match-score.md) - Draft for review: Gemini application match scoring (not implemented)
+- [docs/specs/070-application-match-score.md](docs/specs/070-application-match-score.md) - Gemini application match scoring

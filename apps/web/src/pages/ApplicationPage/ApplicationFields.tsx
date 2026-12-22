@@ -1,3 +1,4 @@
+import { PrivateMarkdown } from '@/components/PrivateMarkdown';
 import { WORK_LOCATIONS } from '@/lib/workLocation';
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -146,13 +147,13 @@ export function ApplicationFields({ draft, update, application, companyName, sav
       </div>
       <div className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label htmlFor="application-notes">Description / Notes</Label>
+          <Label htmlFor="application-notes">Job Description</Label>
           {application && <Button type="button" variant="outline" className="min-h-10"
             onClick={() => setEditingNotes(!editingNotes)}>{editingNotes ? 'Preview' : 'Edit'}</Button>}
         </div>
         {!application || editingNotes ? (
           <Textarea id="application-notes" rows={10} className="font-mono" value={draft.description}
-            onChange={e => update('description', e.target.value)} placeholder="Add notes, job description, requirements... (Markdown supported)" />
+            onChange={e => update('description', e.target.value)} placeholder="Add job description, requirements... (Markdown supported)" />
         ) : (
           <div className="prose prose-sm dark:prose-invert max-w-none min-h-40 overflow-x-auto wrap-anywhere rounded-md border border-border bg-surface p-4">
             {draft.description ? <ReactMarkdown>{draft.description}</ReactMarkdown>
@@ -160,6 +161,8 @@ export function ApplicationFields({ draft, update, application, companyName, sav
           </div>
         )}
       </div>
+      <PrivateMarkdown id="other-notes" label="Other Notes" value={draft.otherNotes} disabled={saving}
+        change={text => update('otherNotes', text)} placeholder="Optional interview notes or skill clarifications (Markdown supported)" />
     </div>
   );
 }

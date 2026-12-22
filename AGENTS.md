@@ -235,6 +235,12 @@ docker compose exec api npx prisma migrate reset --force
 docker compose exec api npx prisma db seed
 ```
 
+## Lint hygiene
+
+- Keep lint fixes proportional to the work. If a normal validation check exposes straightforward lint issues in files being changed, fix them without waiting for separate approval (formatting, unused imports, clear type-safe corrections that do not change behavior).
+- A full-repository lint sweep is **not** required on every task. Do not expand an unrelated feature into a cleanup project; report any material unresolved lint findings separately. When checking lint, prefer read-only or targeted checks first. The API's `npm run lint` uses `--fix` and can rewrite unrelated files.
+- Do not weaken rules, add broad suppressions, fake type assertions, or change behavior simply to silence lint. For a full lint check/report or maintenance pass when explicitly requested, use the [worksearch-lint skill](.agents/skills/worksearch-lint/SKILL.md). An explicitly report-only request makes no edits.
+
 ## Known Issues / Gotchas
 
 - TypeScript in API container sometimes needs `touch` to trigger recompile

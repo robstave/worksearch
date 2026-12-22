@@ -66,6 +66,8 @@ Both collections support GET list, POST create, and GET/PATCH/DELETE by ID. List
 
 - `/job-boards` accepts name, link, notesMd and optional boolean starred. Create requires name. List, detail, create and update return starred. Omitting starred on update preserves its current value. A star-only PATCH sends `{"starred":true}` or `{"starred":false}`. Sort by `starred` descending for favorites first, then name and ID ascending for ties.
 - `/notes` accepts name, optional value and notesMd. Notes are owner-scoped. The clipboard action runs in the browser.
+- `GET /interviews` returns `{ items }` for the session owner. Optional case-insensitive title search via `search`, `sort=name|updatedAt` (name means title), `order=asc|desc`. Default is title ascending.
+- `POST /interviews` requires a nonblank title. Optional storyMd and notesMd are Markdown strings and tags is an array of nonblank strings. `GET` and `PATCH /interviews/:id` return the same fields as creation, including id and ISO createdAt/updatedAt. PATCH preserves omitted fields. `DELETE /interviews/:id` returns 204. Owner and timestamps are server-managed. Missing and foreign ids return 404. No model calls.
 
 ## Contract boundaries
 

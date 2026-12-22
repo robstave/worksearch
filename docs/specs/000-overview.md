@@ -9,7 +9,7 @@ WorkSearch tracks job applications by company, records their progress and schedu
 | Applications List | Search, filter and sort applications, toggle Hot, review summary counts and select an applied date on the activity chart. This is the default landing page. |
 | Applications Board | Review the twelve stages, open application details and move cards through allowed transitions. |
 | Companies | Search, favorite, flag for revisit, see the status of each application and log company visits. |
-| Resources | Bookmark and star job boards, preview board notes, save notes with copyable values and review and save resume text. |
+| Resources | Bookmark and star job boards, preview board notes, save notes with copyable values, review and save resume text, and rehearse and revise private interview stories. |
 | Calendar | Browse a month, upcoming and past events. Schedule interviews, confirm appointments and create follow-ups. |
 | Analytics | Explore Sankey flows, daily activity, per-application timelines and work-location/tag distributions with a hot-interviews list. |
 | Account | Inspect the profile, save a time zone, switch themes, download selected records as JSON or log out. Administrators can manage users. |

@@ -22,12 +22,13 @@ type Column<T, ExtraSort> = {
 type Props<T extends Resource, ExtraSort extends string> = {
   title: string;
   singular: string;
+  nameLabel?: string;
   basePath: string;
   list: (params: { search?: string; sort: Sort | ExtraSort; order: Order }) => Promise<{ items: T[] }>;
   columns: Column<T, ExtraSort>[];
 };
 
-export function ResourceList<T extends Resource, ExtraSort extends string = never>({ title, singular, basePath, list, columns }: Props<T, ExtraSort>) {
+export function ResourceList<T extends Resource, ExtraSort extends string = never>({ title, singular, nameLabel = 'Name', basePath, list, columns }: Props<T, ExtraSort>) {
   const navigate = useNavigate();
   const toast = useToast();
   const [items, setItems] = useState<T[]>([]);
@@ -102,7 +103,7 @@ export function ResourceList<T extends Resource, ExtraSort extends string = neve
               setSort(field);
               setOrder(direction);
             }}>
-              <option value="name-asc">Name A-Z</option><option value="name-desc">Name Z-A</option>
+              <option value="name-asc">{nameLabel} A-Z</option><option value="name-desc">{nameLabel} Z-A</option>
               {columns.filter(column => column.sort).flatMap(column => [
                 <option key={column.sort + '-desc'} value={column.sort + '-desc'}>{column.title} first</option>,
                 <option key={column.sort + '-asc'} value={column.sort + '-asc'}>{column.title} last</option>,
@@ -121,7 +122,7 @@ export function ResourceList<T extends Resource, ExtraSort extends string = neve
             <table className="w-full table-fixed text-left text-sm">
               <thead className="bg-muted text-muted-foreground">
                 <tr>
-                  {sortHeading('name', 'Name', 'w-1/4')}
+                  {sortHeading('name', nameLabel, 'w-1/4')}
                   {columns.map(column => column.sort ? sortHeading(column.sort, column.title, column.width) : <th key={column.title} className={`px-3 py-2 ${column.width}`}>{column.title}</th>)}
                   {sortHeading('updatedAt', 'Updated', 'w-[16%]')}
                 </tr>

@@ -229,6 +229,7 @@ export class AdminService {
       this.prisma.jobBoard.deleteMany({ where: { ownerId: id } }),
       this.prisma.resume.deleteMany({ where: { ownerId: id } }),
       this.prisma.note.deleteMany({ where: { ownerId: id } }),
+      this.prisma.interview.deleteMany({ where: { ownerId: id } }),
       this.prisma.companyTag.deleteMany({ where: { ownerId: id } }),
       this.prisma.applicationTag.deleteMany({ where: { ownerId: id } }),
     ]);

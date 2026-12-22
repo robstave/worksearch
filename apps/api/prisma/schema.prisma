@@ -70,6 +70,7 @@ model User {
   applicationTags ApplicationTag[]
   jobBoards       JobBoard[]
   notes           Note[]
+  interviews      Interview[]
   events          Event[]
   mcpTokens       McpToken[]
 }
@@ -332,4 +333,18 @@ model ApplicationScoreRun {
   scoredAt DateTime
 
   @@index([applicationId, scoredAt])
+}
+
+model Interview {
+  id        String   @id @default(cuid())
+  ownerId   String
+  title     String
+  storyMd   String   @default("")
+  tags      String[] @default([])
+  notesMd   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
 }

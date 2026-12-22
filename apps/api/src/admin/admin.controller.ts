@@ -14,7 +14,11 @@ import {
 import type { Request } from 'express';
 import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
-import { CreateUserDto, UpdateUserDto, SetPasswordDto } from './dto/admin-user.dto';
+import {
+  CreateUserDto,
+  UpdateUserDto,
+  SetPasswordDto,
+} from './dto/admin-user.dto';
 
 @Controller('admin/users')
 @UseGuards(AdminGuard)

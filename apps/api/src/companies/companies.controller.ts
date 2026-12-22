@@ -32,7 +32,8 @@ export class CompaniesController {
     @Query('search') search?: string,
     @Query('tag') tag?: string,
     @Query('filter') filter?: 'star' | 'revisit' | 'all',
-    @Query('sort') sort?: 'name' | 'applicationCount' | 'createdAt' | 'star' | 'revisit',
+    @Query('sort')
+    sort?: 'name' | 'applicationCount' | 'createdAt' | 'star' | 'revisit',
     @Query('order') order?: 'asc' | 'desc',
     @Query('page') page?: string,
     @Query('limit') limit?: string,

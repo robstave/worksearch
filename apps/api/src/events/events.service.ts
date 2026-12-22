@@ -105,7 +105,10 @@ export class EventsService {
       company: event.company
         ? { id: event.company.id, name: event.company.name }
         : event.application?.company
-          ? { id: event.application.company.id, name: event.application.company.name }
+          ? {
+              id: event.application.company.id,
+              name: event.application.company.name,
+            }
           : null,
       application: event.application
         ? { id: event.application.id, jobTitle: event.application.jobTitle }
@@ -168,7 +171,9 @@ export class EventsService {
     if (dto.createFollowUp) {
       const followUpDate = dto.followUpAt
         ? new Date(dto.followUpAt)
-        : new Date(new Date(dto.scheduledAt).getTime() + 7 * 24 * 60 * 60 * 1000);
+        : new Date(
+            new Date(dto.scheduledAt).getTime() + 7 * 24 * 60 * 60 * 1000,
+          );
       await this.prisma.event.create({
         data: {
           ownerId,
@@ -194,7 +199,10 @@ export class EventsService {
       company: event.company
         ? { id: event.company.id, name: event.company.name }
         : event.application?.company
-          ? { id: event.application.company.id, name: event.application.company.name }
+          ? {
+              id: event.application.company.id,
+              name: event.application.company.name,
+            }
           : null,
       application: event.application
         ? { id: event.application.id, jobTitle: event.application.jobTitle }
@@ -217,10 +225,12 @@ export class EventsService {
     const data: any = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.type !== undefined) data.type = dto.type;
-    if (dto.scheduledAt !== undefined) data.scheduledAt = new Date(dto.scheduledAt);
+    if (dto.scheduledAt !== undefined)
+      data.scheduledAt = new Date(dto.scheduledAt);
     if (dto.notesMd !== undefined) data.notesMd = dto.notesMd;
     if (dto.companyId !== undefined) data.companyId = dto.companyId || null;
-    if (dto.applicationId !== undefined) data.applicationId = dto.applicationId || null;
+    if (dto.applicationId !== undefined)
+      data.applicationId = dto.applicationId || null;
     if (dto.confirmed !== undefined) data.confirmed = dto.confirmed;
 
     const event = await this.prisma.event.update({
@@ -268,7 +278,10 @@ export class EventsService {
       company: event.company
         ? { id: event.company.id, name: event.company.name }
         : event.application?.company
-          ? { id: event.application.company.id, name: event.application.company.name }
+          ? {
+              id: event.application.company.id,
+              name: event.application.company.name,
+            }
           : null,
       application: event.application
         ? { id: event.application.id, jobTitle: event.application.jobTitle }

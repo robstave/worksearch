@@ -57,7 +57,15 @@ export class ApplicationsController {
     @Query('tag') tag?: string,
     @Query('search') search?: string,
     @Query('appliedDate') appliedDate?: string,
-    @Query('sort') sort?: 'updatedAt' | 'company' | 'ageInState' | 'appliedAt' | 'jobTitle' | 'state' | 'workLocation',
+    @Query('sort')
+    sort?:
+      | 'updatedAt'
+      | 'company'
+      | 'ageInState'
+      | 'appliedAt'
+      | 'jobTitle'
+      | 'state'
+      | 'workLocation',
     @Query('order') order?: 'asc' | 'desc',
     @Query('page') page?: string,
     @Query('limit') limit?: string,
@@ -129,7 +137,11 @@ export class ApplicationsController {
     @Body() dto: UpdateTransitionDto,
   ) {
     const ownerId = (req.session as any).userId;
-    return this.applicationsService.updateTransition(transitionId, ownerId, dto);
+    return this.applicationsService.updateTransition(
+      transitionId,
+      ownerId,
+      dto,
+    );
   }
 
   @Post(':id/reset')
@@ -160,7 +172,10 @@ export class ApplicationsController {
   @Get('analytics/timeline')
   async getTimeline(@Req() req: Request, @Query('days') days?: string) {
     const ownerId = (req.session as any).userId;
-    return this.applicationsService.getDailyTimeline(ownerId, days ? parseInt(days, 10) : undefined);
+    return this.applicationsService.getDailyTimeline(
+      ownerId,
+      days ? parseInt(days, 10) : undefined,
+    );
   }
 
   @Get('analytics/swimlane')
@@ -176,9 +191,15 @@ export class ApplicationsController {
   }
 
   @Get('analytics/distribution/tags')
-  async getTagDistribution(@Req() req: Request, @Query('limit') limit?: string) {
+  async getTagDistribution(
+    @Req() req: Request,
+    @Query('limit') limit?: string,
+  ) {
     const ownerId = (req.session as any).userId;
-    return this.applicationsService.getTagDistribution(ownerId, limit ? parseInt(limit, 10) : undefined);
+    return this.applicationsService.getTagDistribution(
+      ownerId,
+      limit ? parseInt(limit, 10) : undefined,
+    );
   }
 
   @Get('analytics/distribution/hot-interviews')

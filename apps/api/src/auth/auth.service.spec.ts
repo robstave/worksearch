@@ -44,7 +44,7 @@ describe('AuthService', () => {
 
     service = module.get<AuthService>(AuthService);
     prismaService = module.get<PrismaService>(PrismaService);
-    
+
     // Reset mocks
     jest.clearAllMocks();
   });
@@ -74,7 +74,10 @@ describe('AuthService', () => {
       mockPrismaService.user.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.validateUser({ email: 'nonexistent@example.com', password: 'password' }),
+        service.validateUser({
+          email: 'nonexistent@example.com',
+          password: 'password',
+        }),
       ).rejects.toThrow(UnauthorizedException);
 
       expect(bcrypt.compare).not.toHaveBeenCalled();
@@ -85,7 +88,10 @@ describe('AuthService', () => {
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
       await expect(
-        service.validateUser({ email: 'test@example.com', password: 'wrongpassword' }),
+        service.validateUser({
+          email: 'test@example.com',
+          password: 'wrongpassword',
+        }),
       ).rejects.toThrow(UnauthorizedException);
     });
   });
@@ -120,9 +126,9 @@ describe('AuthService', () => {
     it('should throw UnauthorizedException when user does not exist', async () => {
       mockPrismaService.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateProfile('missing-user', { timezone: 'UTC' })).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        service.updateProfile('missing-user', { timezone: 'UTC' }),
+      ).rejects.toThrow(UnauthorizedException);
 
       expect(mockPrismaService.user.update).not.toHaveBeenCalled();
     });

@@ -32,7 +32,13 @@ export class EventsController {
     @Query('type') type?: string,
   ) {
     const ownerId = (req.session as any).userId;
-    return this.eventsService.findAll(ownerId, { from, to, companyId, applicationId, type });
+    return this.eventsService.findAll(ownerId, {
+      from,
+      to,
+      companyId,
+      applicationId,
+      type,
+    });
   }
 
   @Get(':id')

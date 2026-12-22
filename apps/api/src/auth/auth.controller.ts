@@ -22,10 +22,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(
-    @Body() dto: LoginDto,
-    @Req() req: Request,
-  ) {
+  async login(@Body() dto: LoginDto, @Req() req: Request) {
     const user = await this.authService.validateUser(dto);
 
     await new Promise<void>((resolve, reject) => {
@@ -37,7 +34,7 @@ export class AuthController {
         resolve();
       });
     });
-    
+
     // Store user ID in session
     (req.session as any).userId = user.id;
 
@@ -50,7 +47,7 @@ export class AuthController {
         resolve();
       });
     });
-    
+
     return {
       id: user.id,
       email: user.email,
@@ -84,13 +81,13 @@ export class AuthController {
   @Get('me')
   async me(@Req() req: Request) {
     const userId = (req.session as any).userId;
-    
+
     if (!userId) {
       throw new UnauthorizedException('Not authenticated');
     }
 
     const user = await this.authService.getUserById(userId);
-    
+
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
@@ -106,13 +103,13 @@ export class AuthController {
   @Patch('profile')
   async updateProfile(@Req() req: Request, @Body() dto: UpdateProfileDto) {
     const userId = (req.session as any).userId;
-    
+
     if (!userId) {
       throw new UnauthorizedException('Not authenticated');
     }
 
     const user = await this.authService.updateProfile(userId, dto);
-    
+
     return {
       id: user.id,
       email: user.email,

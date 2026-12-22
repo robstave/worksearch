@@ -45,27 +45,42 @@ describe('NotesService', () => {
     mockPrismaService.note.findMany.mockResolvedValue([]);
     await service.findAll('owner', 'github', 'updatedAt', 'desc');
     expect(mockPrismaService.note.findMany).toHaveBeenCalledWith({
-      where: { ownerId: 'owner', name: { contains: 'github', mode: 'insensitive' } },
+      where: {
+        ownerId: 'owner',
+        name: { contains: 'github', mode: 'insensitive' },
+      },
       orderBy: { updatedAt: 'desc' },
     });
   });
 
   it('clears a previously saved value', async () => {
     mockPrismaService.note.findFirst.mockResolvedValue(mockNote);
-    mockPrismaService.note.update.mockResolvedValue({ ...mockNote, value: null });
+    mockPrismaService.note.update.mockResolvedValue({
+      ...mockNote,
+      value: null,
+    });
     const result = await service.update('note-123', 'user-123', { value: '' });
     expect(result.value).toBeNull();
     expect(mockPrismaService.note.update).toHaveBeenCalledWith({
-      where: { id: 'note-123' }, data: { value: null },
+      where: { id: 'note-123' },
+      data: { value: null },
     });
   });
 
   it('does not read, change, or delete a different owner’s note', async () => {
     mockPrismaService.note.findFirst.mockResolvedValue(null);
-    await expect(service.findOne('private', 'other')).rejects.toThrow(NotFoundException);
-    await expect(service.update('private', 'other', { value: 'changed' })).rejects.toThrow(NotFoundException);
-    await expect(service.remove('private', 'other')).rejects.toThrow(NotFoundException);
-    expect(mockPrismaService.note.findFirst).toHaveBeenCalledWith({ where: { id: 'private', ownerId: 'other' } });
+    await expect(service.findOne('private', 'other')).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(
+      service.update('private', 'other', { value: 'changed' }),
+    ).rejects.toThrow(NotFoundException);
+    await expect(service.remove('private', 'other')).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(mockPrismaService.note.findFirst).toHaveBeenCalledWith({
+      where: { id: 'private', ownerId: 'other' },
+    });
     expect(mockPrismaService.note.update).not.toHaveBeenCalled();
     expect(mockPrismaService.note.delete).not.toHaveBeenCalled();
   });

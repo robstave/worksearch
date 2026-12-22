@@ -14,10 +14,18 @@ async function bootstrap() {
   if (isProduction && !appSecret) {
     throw new Error('APP_SECRET must be set in production');
   }
-  
-  app.setGlobalPrefix('api', { exclude: [{ path: 'mcp', method: RequestMethod.ALL }] });
-  
-  const allowedOrigins = [process.env.FRONTEND_ORIGIN || 'http://localhost:5173', ...(process.env.MCP_ALLOWED_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean)];
+
+  app.setGlobalPrefix('api', {
+    exclude: [{ path: 'mcp', method: RequestMethod.ALL }],
+  });
+
+  const allowedOrigins = [
+    process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+    ...(process.env.MCP_ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ];
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,

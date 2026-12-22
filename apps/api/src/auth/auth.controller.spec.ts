@@ -87,13 +87,16 @@ describe('AuthController', () => {
     it('propagates session regeneration failures', async () => {
       const req = makeRequest();
       const session = (req as any).session;
-      session.regenerate.mockImplementationOnce((cb: (err: Error | null) => void) =>
-        cb(new Error('regenerate failed')),
+      session.regenerate.mockImplementationOnce(
+        (cb: (err: Error | null) => void) => cb(new Error('regenerate failed')),
       );
       mockAuthService.validateUser.mockResolvedValue(mockUser);
 
       await expect(
-        controller.login({ email: 'test@example.com', password: 'password123' }, req),
+        controller.login(
+          { email: 'test@example.com', password: 'password123' },
+          req,
+        ),
       ).rejects.toThrow('regenerate failed');
 
       expect(session.save).not.toHaveBeenCalled();
@@ -108,7 +111,10 @@ describe('AuthController', () => {
       mockAuthService.validateUser.mockResolvedValue(mockUser);
 
       await expect(
-        controller.login({ email: 'test@example.com', password: 'password123' }, req),
+        controller.login(
+          { email: 'test@example.com', password: 'password123' },
+          req,
+        ),
       ).rejects.toThrow('save failed');
     });
   });
@@ -129,8 +135,8 @@ describe('AuthController', () => {
     it('throws InternalServerErrorException when destroy fails', async () => {
       const req = makeRequest('user-123');
       const res = makeResponse();
-      (req as any).session.destroy.mockImplementationOnce((cb: (err: Error | null) => void) =>
-        cb(new Error('destroy failed')),
+      (req as any).session.destroy.mockImplementationOnce(
+        (cb: (err: Error | null) => void) => cb(new Error('destroy failed')),
       );
 
       await expect(controller.logout(req, res)).rejects.toThrow(
@@ -171,9 +177,9 @@ describe('AuthController', () => {
     it('throws UnauthorizedException when not authenticated', async () => {
       const req = makeRequest();
 
-      await expect(controller.updateProfile(req, { timezone: 'UTC' })).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        controller.updateProfile(req, { timezone: 'UTC' }),
+      ).rejects.toThrow(UnauthorizedException);
       expect(mockAuthService.updateProfile).not.toHaveBeenCalled();
     });
 
@@ -185,7 +191,10 @@ describe('AuthController', () => {
 
       const result = await controller.updateProfile(req, dto);
 
-      expect(mockAuthService.updateProfile).toHaveBeenCalledWith('user-123', dto);
+      expect(mockAuthService.updateProfile).toHaveBeenCalledWith(
+        'user-123',
+        dto,
+      );
       expect(result).toEqual(updated);
     });
   });

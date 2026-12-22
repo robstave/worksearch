@@ -25,15 +25,26 @@ export class McpTokensController {
     @Body() body: { name?: unknown; permission?: unknown } = {},
     @Res({ passthrough: true }) res: Response,
   ) {
-    if (!body || typeof body.name !== 'string' || !body.name.trim() || body.name.length > 80) {
-      throw new BadRequestException('Name must be a nonblank string up to 80 characters');
+    if (
+      !body ||
+      typeof body.name !== 'string' ||
+      !body.name.trim() ||
+      body.name.length > 80
+    ) {
+      throw new BadRequestException(
+        'Name must be a nonblank string up to 80 characters',
+      );
     }
     const permission = body.permission ?? 'read';
     if (permission !== 'read' && permission !== 'write') {
       throw new BadRequestException('Permission must be read or write');
     }
     res.setHeader('Cache-Control', 'no-store');
-    return this.tokens.create((req.session as any).userId, body.name, permission);
+    return this.tokens.create(
+      (req.session as any).userId,
+      body.name,
+      permission,
+    );
   }
 
   @Get()

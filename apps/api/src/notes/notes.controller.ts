@@ -40,11 +40,7 @@ export class NotesController {
   }
 
   @Patch(':id')
-  update(
-    @Param('id') id: string,
-    @Body() dto: UpdateNoteDto,
-    @Req() req: any,
-  ) {
+  update(@Param('id') id: string, @Body() dto: UpdateNoteDto, @Req() req: any) {
     return this.notesService.update(id, req.session.userId, dto);
   }
 

@@ -10,7 +10,14 @@ import { McpTokensService } from './mcp-tokens.service';
 import { McpController } from './mcp.controller';
 
 @Module({
-  imports: [AuthModule, CompaniesModule, ApplicationsModule, JobBoardsModule, EventsModule, PrismaModule],
+  imports: [
+    AuthModule,
+    CompaniesModule,
+    ApplicationsModule,
+    JobBoardsModule,
+    EventsModule,
+    PrismaModule,
+  ],
   controllers: [McpTokensController, McpController],
   providers: [McpTokensService],
   exports: [McpTokensService],

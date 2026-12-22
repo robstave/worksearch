@@ -11,10 +11,22 @@ import {
   InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+
+type SessionCallback = (error?: Error | null) => void;
+type SessionRequest = {
+  session: {
+    userId?: string;
+    regenerate(callback: SessionCallback): void;
+    save(callback: SessionCallback): void;
+    destroy(callback: SessionCallback): void;
+  };
+};
+type LogoutResponse = Pick<Response, 'clearCookie' | 'status'>;
 
 @Controller('auth')
 export class AuthController {
@@ -22,10 +34,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(
-    @Body() dto: LoginDto,
-    @Req() req: Request,
-  ) {
+  async login(@Body() dto: LoginDto, @Req() req: SessionRequest) {
     const user = await this.authService.validateUser(dto);
 
     await new Promise<void>((resolve, reject) => {
@@ -37,9 +46,9 @@ export class AuthController {
         resolve();
       });
     });
-    
+
     // Store user ID in session
-    (req.session as any).userId = user.id;
+    req.session.userId = user.id;
 
     await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
@@ -50,7 +59,7 @@ export class AuthController {
         resolve();
       });
     });
-    
+
     return {
       id: user.id,
       email: user.email,
@@ -61,7 +70,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Req() req: Request, @Res() res: Response) {
+  async logout(@Req() req: SessionRequest, @Res() res: LogoutResponse) {
     try {
       await new Promise<void>((resolve, reject) => {
         req.session.destroy((err) => {
@@ -76,21 +85,21 @@ export class AuthController {
       res.clearCookie('connect.sid');
       res.status(HttpStatus.NO_CONTENT).send();
       return;
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException('Failed to logout');
     }
   }
 
   @Get('me')
-  async me(@Req() req: Request) {
-    const userId = (req.session as any).userId;
-    
+  async me(@Req() req: SessionRequest) {
+    const userId = req.session.userId;
+
     if (!userId) {
       throw new UnauthorizedException('Not authenticated');
     }
 
     const user = await this.authService.getUserById(userId);
-    
+
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
@@ -104,15 +113,18 @@ export class AuthController {
   }
 
   @Patch('profile')
-  async updateProfile(@Req() req: Request, @Body() dto: UpdateProfileDto) {
-    const userId = (req.session as any).userId;
-    
+  async updateProfile(
+    @Req() req: SessionRequest,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    const userId = req.session.userId;
+
     if (!userId) {
       throw new UnauthorizedException('Not authenticated');
     }
 
     const user = await this.authService.updateProfile(userId, dto);
-    
+
     return {
       id: user.id,
       email: user.email,

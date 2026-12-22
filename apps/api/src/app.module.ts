@@ -14,7 +14,17 @@ import { ResumesService } from './resumes/resumes.service';
 import { ResumesController } from './resumes/resumes.controller';
 
 @Module({
-  imports: [PrismaModule, AuthModule, CompaniesModule, ApplicationsModule, JobBoardsModule, NotesModule, AdminModule, EventsModule, McpModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    CompaniesModule,
+    ApplicationsModule,
+    JobBoardsModule,
+    NotesModule,
+    AdminModule,
+    EventsModule,
+    McpModule,
+  ],
   controllers: [AppController, ResumesController],
   providers: [AppService, ResumesService],
 })

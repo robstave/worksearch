@@ -1,8 +1,6 @@
+import { expect } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { NotFoundException, ConflictException } from '@nestjs/common';
 import { ApplicationsService } from './applications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppState } from './dto/application.dto';
@@ -34,7 +32,7 @@ describe('ApplicationsService', () => {
     applicationEvents: [],
   };
 
-  const mockPrismaService = {
+  const delegates = {
     application: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -49,7 +47,12 @@ describe('ApplicationsService', () => {
     stateTransition: {
       create: jest.fn(),
     },
-    $transaction: jest.fn((callback) => callback(mockPrismaService)),
+  };
+  const mockPrismaService = {
+    ...delegates,
+    $transaction: jest.fn((callback: (tx: typeof delegates) => unknown) =>
+      callback(delegates),
+    ),
   };
 
   const mockTransition = {
@@ -77,7 +80,9 @@ describe('ApplicationsService', () => {
 
   describe('findAll', () => {
     it('should return all applications for a user', async () => {
-      mockPrismaService.application.findMany.mockResolvedValue([mockApplication]);
+      mockPrismaService.application.findMany.mockResolvedValue([
+        mockApplication,
+      ]);
       mockPrismaService.application.count.mockResolvedValue(1);
 
       const result = await service.findAll('user-123');
@@ -134,7 +139,10 @@ describe('ApplicationsService', () => {
       );
       expect(mockPrismaService.application.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ ownerId: 'user-123', currentState: 'INTERESTED' }),
+          where: expect.objectContaining({
+            ownerId: 'user-123',
+            currentState: 'INTERESTED',
+          }),
           take: 25,
         }),
       );
@@ -143,7 +151,9 @@ describe('ApplicationsService', () => {
 
   describe('findOne', () => {
     it('should return an application when found', async () => {
-      mockPrismaService.application.findFirst.mockResolvedValue(mockApplication);
+      mockPrismaService.application.findFirst.mockResolvedValue(
+        mockApplication,
+      );
 
       const result = await service.findOne('app-123', 'user-123');
 
@@ -177,7 +187,9 @@ describe('ApplicationsService', () => {
       expect(result.salaryRange).toBe(mockApplication.salaryRange);
       expect(mockPrismaService.application.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ salaryRange: mockApplication.salaryRange }),
+          data: expect.objectContaining({
+            salaryRange: mockApplication.salaryRange,
+          }),
         }),
       );
     });
@@ -197,7 +209,9 @@ describe('ApplicationsService', () => {
   describe('update', () => {
     it('should update an existing application', async () => {
       const salaryRange = 'Asked for $160k';
-      mockPrismaService.application.findFirst.mockResolvedValue(mockApplication);
+      mockPrismaService.application.findFirst.mockResolvedValue(
+        mockApplication,
+      );
       mockPrismaService.application.update.mockResolvedValue({
         ...mockApplication,
         jobTitle: 'Senior Software Engineer',
@@ -212,13 +226,17 @@ describe('ApplicationsService', () => {
       expect(result.jobTitle).toBe('Senior Software Engineer');
       expect(result.salaryRange).toBe(salaryRange);
       expect(mockPrismaService.application.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ salaryRange }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ salaryRange }),
+        }),
       );
     });
 
     it('clears the posting URL and salary range when explicitly set to null', async () => {
       const clearedFields = { jobReqUrl: null, salaryRange: null };
-      mockPrismaService.application.findFirst.mockResolvedValue(mockApplication);
+      mockPrismaService.application.findFirst.mockResolvedValue(
+        mockApplication,
+      );
       mockPrismaService.application.update.mockResolvedValue({
         ...mockApplication,
         ...clearedFields,
@@ -243,13 +261,17 @@ describe('ApplicationsService', () => {
 
   describe('move', () => {
     it('should move application to allowed state', async () => {
-      mockPrismaService.application.findFirst.mockResolvedValue(mockApplication);
+      mockPrismaService.application.findFirst.mockResolvedValue(
+        mockApplication,
+      );
       mockPrismaService.application.update.mockResolvedValue({
         ...mockApplication,
         currentState: 'APPLIED',
         appliedAt: new Date(),
       });
-      mockPrismaService.stateTransition.create.mockResolvedValue(mockTransition);
+      mockPrismaService.stateTransition.create.mockResolvedValue(
+        mockTransition,
+      );
 
       const result = await service.move('app-123', 'user-123', {
         toState: AppState.APPLIED,
@@ -291,7 +313,9 @@ describe('ApplicationsService', () => {
 
   describe('remove', () => {
     it('should delete an application', async () => {
-      mockPrismaService.application.findFirst.mockResolvedValue(mockApplication);
+      mockPrismaService.application.findFirst.mockResolvedValue(
+        mockApplication,
+      );
       mockPrismaService.application.delete.mockResolvedValue(mockApplication);
 
       await service.remove('app-123', 'user-123');

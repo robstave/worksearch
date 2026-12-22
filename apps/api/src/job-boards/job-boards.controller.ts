@@ -1,3 +1,4 @@
+import type { AuthenticatedRequest } from '../auth/session';
 import {
   Controller,
   Get,
@@ -21,7 +22,7 @@ export class JobBoardsController {
 
   @Get()
   findAll(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Query('search') search?: string,
     @Query('sort') sort?: 'name' | 'updatedAt' | 'starred',
     @Query('order') order?: 'asc' | 'desc',
@@ -35,12 +36,12 @@ export class JobBoardsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @Req() req: any) {
+  findOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.jobBoardsService.findOne(id, req.session.userId);
   }
 
   @Post()
-  create(@Body() dto: CreateJobBoardDto, @Req() req: any) {
+  create(@Body() dto: CreateJobBoardDto, @Req() req: AuthenticatedRequest) {
     return this.jobBoardsService.create(req.session.userId, dto);
   }
 
@@ -48,13 +49,13 @@ export class JobBoardsController {
   update(
     @Param('id') id: string,
     @Body() dto: UpdateJobBoardDto,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.jobBoardsService.update(id, req.session.userId, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @Req() req: any) {
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.jobBoardsService.remove(id, req.session.userId);
   }
 }

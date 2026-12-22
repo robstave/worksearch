@@ -1,3 +1,4 @@
+import type { App } from 'supertest/types';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NextFunction, Request, Response } from 'express';
@@ -6,7 +7,7 @@ import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 describe('Application request validation', () => {
-  let app: INestApplication;
+  let app: INestApplication<App>;
 
   beforeAll(async () => {
     // Invalid requests must be rejected before persistence.
@@ -45,7 +46,8 @@ describe('Application request validation', () => {
         .send(body)
         .expect(400);
 
-      expect(response.body.message).toEqual(
+      expect(response.body).toHaveProperty(
+        'message',
         expect.arrayContaining([expect.stringContaining(field)]),
       );
     },
@@ -62,7 +64,8 @@ describe('Application request validation', () => {
       .send(body)
       .expect(400);
 
-    expect(response.body.message).toEqual(
+    expect(response.body).toHaveProperty(
+      'message',
       expect.arrayContaining([expect.stringContaining(field)]),
     );
   });

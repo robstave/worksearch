@@ -1,4 +1,11 @@
-import { IsString, IsOptional, IsEnum, IsBoolean, MinLength, IsDateString } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsBoolean,
+  MinLength,
+  IsDateString,
+} from 'class-validator';
 
 export enum CalendarEventType {
   SCREENING = 'SCREENING',

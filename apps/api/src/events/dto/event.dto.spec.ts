@@ -1,10 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import {
-  CalendarEventType,
-  CreateEventDto,
-  UpdateEventDto,
-} from './event.dto';
+import { CalendarEventType, CreateEventDto, UpdateEventDto } from './event.dto';
 
 const getErrorProps = (dto: object) =>
   validateSync(dto as never).map((error) => error.property);

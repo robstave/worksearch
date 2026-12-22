@@ -14,7 +14,7 @@ export class AdminGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
-    const userId = (request.session as any)?.userId;
+    const userId = request.session?.userId;
 
     if (!userId) {
       throw new UnauthorizedException('Not authenticated');

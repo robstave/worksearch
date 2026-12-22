@@ -42,17 +42,22 @@ export class McpTokensService {
   }
 
   async revoke(ownerId: string, id: string) {
-    const [token] = await this.prisma.$queryRaw<Array<{ id: string; revokedAt: Date | null }>>`
+    const [token] = await this.prisma.$queryRaw<
+      Array<{ id: string; revokedAt: Date | null }>
+    >`
       SELECT "id", "revokedAt" FROM "McpToken" WHERE "id" = ${id} AND "ownerId" = ${ownerId} LIMIT 1
     `;
     if (!token) throw new NotFoundException('MCP token not found');
     if (!token.revokedAt) {
-      await this.prisma.$executeRaw`UPDATE "McpToken" SET "revokedAt" = CURRENT_TIMESTAMP WHERE "id" = ${id} AND "ownerId" = ${ownerId} AND "revokedAt" IS NULL`;
+      await this.prisma
+        .$executeRaw`UPDATE "McpToken" SET "revokedAt" = CURRENT_TIMESTAMP WHERE "id" = ${id} AND "ownerId" = ${ownerId} AND "revokedAt" IS NULL`;
     }
   }
 
   async authenticate(secret: string, required: 'read' | 'write' = 'read') {
-    const [token] = await this.prisma.$queryRaw<Array<McpTokenRow & { ownerId: string }>>`
+    const [token] = await this.prisma.$queryRaw<
+      Array<McpTokenRow & { ownerId: string }>
+    >`
       SELECT t."id", t."name", t."permission", t."createdAt", t."expiresAt", t."revokedAt", u."id" AS "ownerId"
       FROM "McpToken" t INNER JOIN "User" u ON u."id" = t."ownerId"
       WHERE t."digest" = ${this.digest(secret)} LIMIT 1
@@ -63,7 +68,11 @@ export class McpTokensService {
     if (required === 'write' && token.permission !== 'write') {
       throw new ForbiddenException('MCP token lacks write access');
     }
-    return { ownerId: token.ownerId, tokenId: token.id, permission: token.permission as 'read' | 'write' };
+    return {
+      ownerId: token.ownerId,
+      tokenId: token.id,
+      permission: token.permission as 'read' | 'write',
+    };
   }
 
   private digest(secret: string) {

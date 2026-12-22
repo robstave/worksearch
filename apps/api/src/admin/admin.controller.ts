@@ -1,3 +1,4 @@
+import type { AuthenticatedRequest } from '../auth/session';
 import {
   Controller,
   Get,
@@ -11,10 +12,14 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import type { Request } from 'express';
+
 import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
-import { CreateUserDto, UpdateUserDto, SetPasswordDto } from './dto/admin-user.dto';
+import {
+  CreateUserDto,
+  UpdateUserDto,
+  SetPasswordDto,
+} from './dto/admin-user.dto';
 
 @Controller('admin/users')
 @UseGuards(AdminGuard)
@@ -49,8 +54,8 @@ export class AdminController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  async delete(@Param('id') id: string, @Req() req: Request) {
-    const actorId = (req.session as any).userId;
+  async delete(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const actorId = req.session.userId;
     return this.adminService.deleteUser(id, actorId);
   }
 

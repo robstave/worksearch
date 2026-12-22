@@ -12,7 +12,10 @@ export class NotesService {
     sort: 'name' | 'updatedAt' = 'name',
     order: 'asc' | 'desc' = 'asc',
   ) {
-    const where: { ownerId: string; name?: { contains: string; mode: 'insensitive' } } = { ownerId };
+    const where: {
+      ownerId: string;
+      name?: { contains: string; mode: 'insensitive' };
+    } = { ownerId };
 
     if (search) {
       where.name = { contains: search, mode: 'insensitive' };
@@ -20,7 +23,10 @@ export class NotesService {
 
     const notes = await this.prisma.note.findMany({
       where,
-      orderBy: { [sort === 'updatedAt' ? 'updatedAt' : 'name']: order === 'desc' ? 'desc' : 'asc' },
+      orderBy: {
+        [sort === 'updatedAt' ? 'updatedAt' : 'name']:
+          order === 'desc' ? 'desc' : 'asc',
+      },
     });
 
     return {

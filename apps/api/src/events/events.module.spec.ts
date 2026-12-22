@@ -49,8 +49,9 @@ describe('EventsModule', () => {
   it('uses a single shared EventsService instance across controller and consumers', () => {
     const service = moduleRef.get<EventsService>(EventsService);
     const controller = moduleRef.get<EventsController>(EventsController);
-    const controllerService = (controller as unknown as { eventsService: EventsService })
-      .eventsService;
+    const controllerService = (
+      controller as unknown as { eventsService: EventsService }
+    ).eventsService;
     const consumerA = moduleRef.get<ConsumerAService>(ConsumerAService);
     const consumerB = moduleRef.get<ConsumerBService>(ConsumerBService);
 

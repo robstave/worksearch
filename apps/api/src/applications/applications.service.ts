@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { fingerprint } from './match.service';
 import {
@@ -12,7 +13,6 @@ import {
   CreateApplicationDto,
   UpdateApplicationDto,
   MoveApplicationDto,
-  UpdateTransitionDto,
   AppState,
   WorkLocationType,
 } from './dto/application.dto';
@@ -25,12 +25,44 @@ import {
 // State machine: allowed transitions
 const ALLOWED_TRANSITIONS: Record<AppState, AppState[]> = {
   [AppState.INTERESTED]: [AppState.APPLIED, AppState.TRASH],
-  [AppState.APPLIED]: [AppState.SCREENING, AppState.REJECTED, AppState.GHOSTED, AppState.TRASH],
-  [AppState.SCREENING]: [AppState.INTERVIEW, AppState.REJECTED, AppState.GHOSTED, AppState.TRASH],
-  [AppState.INTERVIEW]: [AppState.INTERVIEW_2, AppState.OFFER, AppState.REJECTED, AppState.GHOSTED, AppState.TRASH],
-  [AppState.INTERVIEW_2]: [AppState.INTERVIEW_3, AppState.OFFER, AppState.REJECTED, AppState.GHOSTED, AppState.TRASH],
-  [AppState.INTERVIEW_3]: [AppState.OFFER, AppState.REJECTED, AppState.GHOSTED, AppState.TRASH],
-  [AppState.OFFER]: [AppState.ACCEPTED, AppState.DECLINED, AppState.REJECTED, AppState.GHOSTED],
+  [AppState.APPLIED]: [
+    AppState.SCREENING,
+    AppState.REJECTED,
+    AppState.GHOSTED,
+    AppState.TRASH,
+  ],
+  [AppState.SCREENING]: [
+    AppState.INTERVIEW,
+    AppState.REJECTED,
+    AppState.GHOSTED,
+    AppState.TRASH,
+  ],
+  [AppState.INTERVIEW]: [
+    AppState.INTERVIEW_2,
+    AppState.OFFER,
+    AppState.REJECTED,
+    AppState.GHOSTED,
+    AppState.TRASH,
+  ],
+  [AppState.INTERVIEW_2]: [
+    AppState.INTERVIEW_3,
+    AppState.OFFER,
+    AppState.REJECTED,
+    AppState.GHOSTED,
+    AppState.TRASH,
+  ],
+  [AppState.INTERVIEW_3]: [
+    AppState.OFFER,
+    AppState.REJECTED,
+    AppState.GHOSTED,
+    AppState.TRASH,
+  ],
+  [AppState.OFFER]: [
+    AppState.ACCEPTED,
+    AppState.DECLINED,
+    AppState.REJECTED,
+    AppState.GHOSTED,
+  ],
   [AppState.ACCEPTED]: [], // terminal
   [AppState.DECLINED]: [], // terminal
   [AppState.REJECTED]: [], // terminal
@@ -95,7 +127,8 @@ export class ApplicationsService {
             longShot: a.longShot,
             hotDate: a.hotDate?.toISOString() ?? null,
             tags: a.tagsList,
-            lastTransitionAt: a.transitions[0]?.transitionedAt?.toISOString() ?? null,
+            lastTransitionAt:
+              a.transitions[0]?.transitionedAt?.toISOString() ?? null,
             appliedAt: a.appliedAt?.toISOString() ?? null,
             createdAt: a.createdAt.toISOString(),
             updatedAt: a.updatedAt.toISOString(),
@@ -115,7 +148,14 @@ export class ApplicationsService {
           };
           return acc;
         },
-        {} as Record<AppState, { total: number; hasMore: boolean; items: Array<any> }>,
+        {} as Record<
+          AppState,
+          {
+            total: number;
+            hasMore: boolean;
+            items: (typeof stateResults)[number]['items'];
+          }
+        >,
       ),
     };
   }
@@ -129,15 +169,34 @@ export class ApplicationsService {
       tag?: string;
       search?: string;
       appliedDate?: string; // YYYY-MM-DD format
-      sort?: 'updatedAt' | 'company' | 'ageInState' | 'appliedAt' | 'jobTitle' | 'state' | 'workLocation' | 'hot';
+      sort?:
+        | 'updatedAt'
+        | 'company'
+        | 'ageInState'
+        | 'appliedAt'
+        | 'jobTitle'
+        | 'state'
+        | 'workLocation'
+        | 'hot';
       order?: 'asc' | 'desc';
       page?: number;
       limit?: number;
     } = {},
   ) {
-    const { state, applicationId, companyId, tag, search, appliedDate, sort = 'updatedAt', order = 'desc', page = 1, limit = 20 } = options;
+    const {
+      state,
+      applicationId,
+      companyId,
+      tag,
+      search,
+      appliedDate,
+      sort = 'updatedAt',
+      order = 'desc',
+      page = 1,
+      limit = 20,
+    } = options;
 
-    const where: any = { ownerId };
+    const where: Prisma.ApplicationWhereInput = { ownerId };
 
     if (state) {
       where.currentState = state;
@@ -178,7 +237,9 @@ export class ApplicationsService {
       };
     }
 
-    let orderBy: any = { updatedAt: order };
+    let orderBy: Prisma.ApplicationFindManyArgs['orderBy'] = {
+      updatedAt: order,
+    };
     if (sort === 'company') {
       orderBy = { company: { name: order } };
     } else if (sort === 'appliedAt') {
@@ -246,7 +307,8 @@ export class ApplicationsService {
         longShot: a.longShot,
         hotDate: a.hotDate?.toISOString() ?? null,
         tags: a.tagsList,
-        lastTransitionAt: a.transitions[0]?.transitionedAt?.toISOString() ?? null,
+        lastTransitionAt:
+          a.transitions[0]?.transitionedAt?.toISOString() ?? null,
         appliedAt: a.appliedAt?.toISOString() ?? null,
         createdAt: a.createdAt.toISOString(),
         updatedAt: a.updatedAt.toISOString(),
@@ -321,10 +383,18 @@ export class ApplicationsService {
     };
   }
 
-  private async checkResume(resumeId: string | null | undefined, ownerId: string) {
-    if (resumeId != null && !await this.prisma.resume.findFirst({
-      where: { id: resumeId, ownerId }, select: { id: true },
-    })) throw new NotFoundException('Resume not found');
+  private async checkResume(
+    resumeId: string | null | undefined,
+    ownerId: string,
+  ) {
+    if (
+      resumeId != null &&
+      !(await this.prisma.resume.findFirst({
+        where: { id: resumeId, ownerId },
+        select: { id: true },
+      }))
+    )
+      throw new NotFoundException('Resume not found');
   }
 
   async create(ownerId: string, dto: CreateApplicationDto) {
@@ -430,7 +500,9 @@ export class ApplicationsService {
         resumeId: dto.resumeId,
         ...(dto.jobTitle !== undefined && { jobTitle: dto.jobTitle }),
         ...(dto.jobReqUrl !== undefined && { jobReqUrl: dto.jobReqUrl }),
-        ...(dto.salaryRange !== undefined && { salaryRange: dto.salaryRange?.trim() || null }),
+        ...(dto.salaryRange !== undefined && {
+          salaryRange: dto.salaryRange?.trim() || null,
+        }),
         otherNotesMd: dto.otherNotesMd,
         matchTextRevision:
           (dto.jobDescriptionMd !== undefined &&
@@ -439,14 +511,20 @@ export class ApplicationsService {
             dto.otherNotesMd !== app.otherNotesMd)
             ? randomUUID()
             : undefined,
-        ...(dto.jobDescriptionMd !== undefined && { jobDescriptionMd: dto.jobDescriptionMd }),
+        ...(dto.jobDescriptionMd !== undefined && {
+          jobDescriptionMd: dto.jobDescriptionMd,
+        }),
         ...(dto.tags !== undefined && { tagsList: dto.tags }),
-        ...(dto.workLocation !== undefined && { workLocation: dto.workLocation }),
+        ...(dto.workLocation !== undefined && {
+          workLocation: dto.workLocation,
+        }),
         ...(dto.easyApply !== undefined && { easyApply: dto.easyApply }),
         ...(dto.shady !== undefined && { shady: dto.shady }),
         ...(dto.longShot !== undefined && { longShot: dto.longShot }),
         ...(dto.coverLetter !== undefined && { coverLetter: dto.coverLetter }),
-        ...(dto.appliedAt !== undefined && { appliedAt: dto.appliedAt ? new Date(dto.appliedAt) : null }),
+        ...(dto.appliedAt !== undefined && {
+          appliedAt: dto.appliedAt ? new Date(dto.appliedAt) : null,
+        }),
         ...hotUpdate,
       },
       include: {
@@ -501,7 +579,9 @@ export class ApplicationsService {
         toState: toState as PrismaAppState,
         note: dto.note ?? null,
         actorUserId: ownerId,
-        ...(dto.transitionedAt && { transitionedAt: new Date(dto.transitionedAt) }),
+        ...(dto.transitionedAt && {
+          transitionedAt: new Date(dto.transitionedAt),
+        }),
       },
     });
 
@@ -510,7 +590,8 @@ export class ApplicationsService {
       data: {
         currentState: toState as PrismaAppState,
         // Set appliedAt when transitioning to APPLIED (only if not already set)
-        ...(toState === 'APPLIED' && !app.appliedAt && { appliedAt: new Date() }),
+        ...(toState === AppState.APPLIED &&
+          !app.appliedAt && { appliedAt: new Date() }),
       },
     });
 
@@ -542,7 +623,9 @@ export class ApplicationsService {
     return this.prisma.stateTransition.update({
       where: { id: transitionId },
       data: {
-        ...(dto.transitionedAt && { transitionedAt: new Date(dto.transitionedAt) }),
+        ...(dto.transitionedAt && {
+          transitionedAt: new Date(dto.transitionedAt),
+        }),
         ...(dto.note !== undefined && { note: dto.note || null }),
       },
     });
@@ -569,7 +652,7 @@ export class ApplicationsService {
 
     // Keep only the first transition, delete the rest
     const firstTransition = app.transitions[0];
-    const transitionsToDelete = app.transitions.slice(1).map(t => t.id);
+    const transitionsToDelete = app.transitions.slice(1).map((t) => t.id);
 
     if (transitionsToDelete.length > 0) {
       await this.prisma.stateTransition.deleteMany({
@@ -692,10 +775,24 @@ export class ApplicationsService {
       where: {
         ownerId,
         OR: [
-          { currentState: { in: ['SCREENING', 'INTERVIEW', 'OFFER', 'ACCEPTED', 'DECLINED'] } },
+          {
+            currentState: {
+              in: ['SCREENING', 'INTERVIEW', 'OFFER', 'ACCEPTED', 'DECLINED'],
+            },
+          },
           {
             transitions: {
-              some: { toState: { in: ['SCREENING', 'INTERVIEW', 'OFFER', 'ACCEPTED', 'DECLINED'] } },
+              some: {
+                toState: {
+                  in: [
+                    'SCREENING',
+                    'INTERVIEW',
+                    'OFFER',
+                    'ACCEPTED',
+                    'DECLINED',
+                  ],
+                },
+              },
             },
           },
         ],
@@ -739,8 +836,11 @@ export class ApplicationsService {
     });
 
     // Create a map of date -> { count, companies }
-    const dataByDate = new Map<string, { count: number; companies: string[] }>();
-    
+    const dataByDate = new Map<
+      string,
+      { count: number; companies: string[] }
+    >();
+
     // Initialize all days with 0
     for (let i = 0; i < days; i++) {
       const d = new Date(startDate);
@@ -763,7 +863,11 @@ export class ApplicationsService {
     // Convert to array sorted by date
     const timeline = Array.from(dataByDate.entries())
       .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([date, data]) => ({ date, count: data.count, companies: data.companies }));
+      .map(([date, data]) => ({
+        date,
+        count: data.count,
+        companies: data.companies,
+      }));
 
     return { timeline };
   }
@@ -824,7 +928,9 @@ export class ApplicationsService {
     }));
   }
 
-  async getWorkLocationDistribution(ownerId: string): Promise<WorkLocationDistributionDto> {
+  async getWorkLocationDistribution(
+    ownerId: string,
+  ): Promise<WorkLocationDistributionDto> {
     const grouped = await this.prisma.application.groupBy({
       by: ['workLocation'],
       where: { ownerId },
@@ -833,7 +939,9 @@ export class ApplicationsService {
 
     const items = grouped
       .map((row) => ({
-        location: (row.workLocation ?? 'UNSPECIFIED') as WorkLocationType | 'UNSPECIFIED',
+        location: (row.workLocation ?? 'UNSPECIFIED') as
+          | WorkLocationType
+          | 'UNSPECIFIED',
         count: row._count._all,
       }))
       .sort((a, b) => b.count - a.count);
@@ -843,7 +951,10 @@ export class ApplicationsService {
     return { items, total };
   }
 
-  async getTagDistribution(ownerId: string, limit = 25): Promise<TagDistributionDto> {
+  async getTagDistribution(
+    ownerId: string,
+    limit = 25,
+  ): Promise<TagDistributionDto> {
     const safeLimit = Math.max(1, Math.min(limit, 100));
 
     const applications = await this.prisma.application.findMany({

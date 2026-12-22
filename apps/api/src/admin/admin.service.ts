@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
-import { CreateUserDto, UpdateUserDto, SetPasswordDto } from './dto/admin-user.dto';
+import {
+  CreateUserDto,
+  UpdateUserDto,
+  SetPasswordDto,
+} from './dto/admin-user.dto';
 
 @Injectable()
 export class AdminService {

@@ -1,3 +1,4 @@
+import type { AuthenticatedRequest } from '../auth/session';
 import {
   Controller,
   Get,
@@ -21,7 +22,7 @@ export class NotesController {
 
   @Get()
   findAll(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Query('search') search?: string,
     @Query('sort') sort?: 'name' | 'updatedAt',
     @Query('order') order?: 'asc' | 'desc',
@@ -30,12 +31,12 @@ export class NotesController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @Req() req: any) {
+  findOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.notesService.findOne(id, req.session.userId);
   }
 
   @Post()
-  create(@Body() dto: CreateNoteDto, @Req() req: any) {
+  create(@Body() dto: CreateNoteDto, @Req() req: AuthenticatedRequest) {
     return this.notesService.create(req.session.userId, dto);
   }
 
@@ -43,13 +44,13 @@ export class NotesController {
   update(
     @Param('id') id: string,
     @Body() dto: UpdateNoteDto,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.notesService.update(id, req.session.userId, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @Req() req: any) {
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.notesService.remove(id, req.session.userId);
   }
 }

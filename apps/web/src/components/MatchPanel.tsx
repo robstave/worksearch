@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { applicationsApi, matchApi, type ApplicationDetail, type MatchPreview } from '@/api';
 import { useAuth } from '@/auth';
+import { MatchScore } from './MatchScore';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { Label } from './ui/label';
@@ -63,9 +64,10 @@ export function MatchPanel({ app, dirty, refresh }: {
 
   return <section className="my-5 space-y-2 rounded-md border border-border p-4">
     <div className="flex flex-wrap items-center gap-3">
-      <h2 className="font-semibold">{app.matchScore == null ? 'Not scored' : `Match: ${app.matchScore}/100`}</h2>
+      <h2 className="font-semibold">{app.matchScore == null ? 'Not scored' : 'Match'}</h2>
+      {app.matchScore != null && <MatchScore score={app.matchScore} stale={app.matchStale} />}
       {app.matchScoredAt && <time className="text-sm text-muted-foreground" dateTime={app.matchScoredAt}>{new Date(app.matchScoredAt).toLocaleString()}</time>}
-      {app.matchStale && <span>Stale · inputs or rubric changed</span>}
+      {app.matchStale && <span className="text-sm text-muted-foreground">Inputs or rubric changed</span>}
       {(user?.role === 'admin' || user?.role === 'aiuser') && <>
         <Button variant="outline" disabled={!!hint || busy} onClick={run}>
           {busy ? 'Working…' : app.matchScore == null ? 'Score match' : 'Rescore'}

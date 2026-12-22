@@ -1,3 +1,4 @@
+import { MatchScore } from '@/components/MatchScore';
 import { WorkLocationBadge } from '@/components/WorkLocationBadge';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -121,7 +122,7 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                       {app.company.name}
                     </Link>
                     <WorkLocationBadge location={app.workLocation} />
-                    <MatchBadge app={app} />
+                    <MatchScore score={app.matchScore} stale={app.matchStale} compact />
                   </div>
                   <Link to={`/applications/${app.id}`} onClick={e => e.stopPropagation()} className="inline-flex min-h-10 items-center break-words text-sm text-foreground hover:underline">{app.jobTitle}</Link>
                 </div>
@@ -150,8 +151,9 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="hot" className="w-14 text-center">🔥</SortHeader>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="company" className="w-[16%]">Company</SortHeader>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="jobTitle" className="w-[22%]">Job Title</SortHeader>
-                <th scope="col" className="w-[15%] px-4 py-3 text-left text-sm font-medium text-foreground">Salary Range</th>
+                <th scope="col" className="w-[13%] px-4 py-3 text-left text-sm font-medium text-foreground">Salary Range</th>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="workLocation" className="w-16">Loc</SortHeader>
+                <th scope="col" className="w-24 px-4 py-3 text-left text-sm font-medium text-foreground">Match</th>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="state" className="w-[14%]">State</SortHeader>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="appliedAt">Applied</SortHeader>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="updatedAt">Updated</SortHeader>
@@ -180,7 +182,9 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                   <td className="px-4 py-3 text-left text-sm text-foreground wrap-anywhere">{app.salaryRange || '—'}</td>
                   <td className="px-4 py-3 text-left">
                     <WorkLocationBadge location={app.workLocation} />
-                    <MatchBadge app={app} />
+                  </td>
+                  <td className="px-4 py-3 text-left">
+                    <MatchScore score={app.matchScore} stale={app.matchStale} compact />
                   </td>
                   <td className="px-4 py-3 text-left">
                     <Badge
@@ -202,12 +206,4 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
         </div>
     </>
   );
-}
-
-function MatchBadge({ app }: { app: Application }) {
-  if (app.matchScore == null) return null;
-  const label = `Job match: ${app.matchScore} out of 100${app.matchStale ? ', stale' : ''}`;
-  return <Badge title={label} aria-label={label} className="ml-1 tabular-nums">
-    {app.matchScore}{app.matchStale && ' · stale'}
-  </Badge>;
 }

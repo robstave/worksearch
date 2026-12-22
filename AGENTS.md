@@ -252,3 +252,4 @@ For detailed requirements, see:
 - [docs/specs/040-deployment.md](docs/specs/040-deployment.md) - Deployment notes
 - [docs/specs/050-future-features.md](docs/specs/050-future-features.md) - Backlog / future work
 - [docs/specs/060-local-mcp.md](docs/specs/060-local-mcp.md) - Private Pearl MCP endpoint over Streamable HTTP with owner-bound tokens (no stdio)
+- [docs/specs/070-application-match-score.md](docs/specs/070-application-match-score.md) - Draft for review: Gemini application match scoring (not implemented)

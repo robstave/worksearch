@@ -192,3 +192,54 @@ test.describe('touch cards', () => {
     await expect(page).toHaveURL(/\/applications\/list$/);
   });
 });
+
+test('salary and advertised range persist and clear independently', async ({ page }) => {
+  await signIn(page);
+  const legacy = '$120k–$150k posted, asked for $145k';
+  const created = await post(page.request, '/applications', {
+    companyId, jobTitle: 'Compensation test', salaryRange: legacy,
+  });
+  expect(created.salary).toBeNull();
+  const path = '/applications/' + created.id;
+  const forbidden = await adminSession.patch(api + path, { data: { salary: 'Other owner' } });
+  expect(forbidden.status()).toBe(404);
+
+  await page.goto(path);
+  const range = page.getByLabel('Salary Range', { exact: true });
+  const salary = page.getByLabel('Salary', { exact: true });
+  await expect(range).toHaveValue(legacy);
+  await expect(salary).toHaveValue('');
+
+  async function saveAndCheck(expectedRange: string | null, expectedSalary: string | null) {
+    await page.getByRole('button', { name: 'Save & Close' }).click();
+    await expect(page).toHaveURL(/\/applications\/list$/);
+    const stored = await page.request.get(api + path);
+    expect(await stored.json()).toMatchObject({ salaryRange: expectedRange, salary: expectedSalary });
+    await page.goto(path);
+    await expect(range).toHaveValue(expectedRange ?? '');
+    await expect(salary).toHaveValue(expectedSalary ?? '');
+  }
+
+  await salary.fill('  $75/hr plus benefits  ');
+  await saveAndCheck(legacy, '$75/hr plus benefits');
+  await range.fill('');
+  await saveAndCheck(null, '$75/hr plus benefits');
+  await range.fill('  $65–80/hr  ');
+  await salary.fill('');
+  await saveAndCheck('$65–80/hr', null);
+});
+
+test('create an application with only quoted salary', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/applications/new');
+  await page.getByLabel('Company (required)').fill('Acme');
+  await page.getByRole('button', { name: /Acme Manufacturing/ }).click();
+  await page.getByLabel('Job Title (required)').fill('Quoted salary only');
+  await page.getByLabel('Salary', { exact: true }).fill('Flexible with equity');
+  await page.getByRole('button', { name: 'Create Application' }).click();
+  await expect(page).toHaveURL(/\/applications\/list$/);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByText('Salary: Flexible with equity', { exact: true }).filter({ visible: true })).toBeVisible();
+  }
+});

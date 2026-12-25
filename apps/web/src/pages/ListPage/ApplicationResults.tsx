@@ -135,6 +135,9 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
               {app.salaryRange && (
                 <p className="mt-2 wrap-anywhere text-sm text-foreground">Salary Range: {app.salaryRange}</p>
               )}
+              {app.salary && (
+                <p className="mt-2 wrap-anywhere text-sm text-foreground">Salary: {app.salary}</p>
+              )}
               <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border text-xs text-muted-foreground">
                 <span>Applied: {app.appliedAt ? formatApplicationDate(app.appliedAt) : '—'}</span>
                 <span>Updated: {new Date(app.updatedAt).toLocaleDateString()}</span>
@@ -151,7 +154,7 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="hot" className="w-14 text-center">🔥</SortHeader>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="company" className="w-[16%]">Company</SortHeader>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="jobTitle" className="w-[22%]">Job Title</SortHeader>
-                <th scope="col" className="w-[13%] px-4 py-3 text-left text-sm font-medium text-foreground">Salary Range</th>
+                <th scope="col" className="w-[13%] px-4 py-3 text-left text-sm font-medium text-foreground">Compensation</th>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="workLocation" className="w-16">Loc</SortHeader>
                 <th scope="col" className="w-24 px-4 py-3 text-left text-sm font-medium text-foreground">Match</th>
                 <SortHeader sortField={sortField} sortOrder={sortOrder} onSort={onSort} field="state" className="w-[14%]">State</SortHeader>
@@ -179,7 +182,11 @@ export function ApplicationResults({ applications, sortField, sortOrder, onSort,
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-left text-foreground truncate"><Link to={`/applications/${app.id}`} onClick={e => e.stopPropagation()} className="inline-flex min-h-10 items-center hover:underline">{app.jobTitle}</Link></td>
-                  <td className="px-4 py-3 text-left text-sm text-foreground wrap-anywhere">{app.salaryRange || '—'}</td>
+                  <td className="px-4 py-3 text-left text-sm text-foreground wrap-anywhere">
+                    {app.salaryRange && <div>Salary Range: {app.salaryRange}</div>}
+                    {app.salary && <div>Salary: {app.salary}</div>}
+                    {!app.salaryRange && !app.salary && '—'}
+                  </td>
                   <td className="px-4 py-3 text-left">
                     <WorkLocationBadge location={app.workLocation} />
                   </td>

@@ -53,6 +53,10 @@ export class CreateApplicationDto {
   @IsString()
   salaryRange?: string;
 
+  @IsOptional()
+  @IsString()
+  salary?: string;
+
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MaxLength(20000)
@@ -113,6 +117,10 @@ export class UpdateApplicationDto {
   @IsOptional()
   @IsString()
   salaryRange?: string | null;
+
+  @IsOptional()
+  @IsString()
+  salary?: string | null;
 
   @ValidateIf((_, value) => value !== undefined)
   @IsString()

@@ -120,6 +120,7 @@ export class ApplicationsService {
             jobTitle: a.jobTitle,
             jobReqUrl: a.jobReqUrl,
             salaryRange: a.salaryRange,
+            salary: a.salary,
             currentState: a.currentState,
             workLocation: a.workLocation,
             hot: a.hot,
@@ -300,6 +301,7 @@ export class ApplicationsService {
         jobTitle: a.jobTitle,
         jobReqUrl: a.jobReqUrl,
         salaryRange: a.salaryRange,
+        salary: a.salary,
         currentState: a.currentState,
         workLocation: a.workLocation,
         hot: a.hot,
@@ -347,6 +349,7 @@ export class ApplicationsService {
       jobTitle: app.jobTitle,
       jobReqUrl: app.jobReqUrl,
       salaryRange: app.salaryRange,
+      salary: app.salary,
       jobDescriptionMd: app.jobDescriptionMd,
       otherNotesMd: app.otherNotesMd,
       matchScore: app.matchScore,
@@ -426,6 +429,7 @@ export class ApplicationsService {
         jobTitle: dto.jobTitle,
         jobReqUrl: dto.jobReqUrl ?? null,
         salaryRange: dto.salaryRange?.trim() || null,
+        salary: dto.salary?.trim() || null,
         workLocation: dto.workLocation ?? null,
         easyApply: dto.easyApply ?? false,
         shady: dto.shady ?? false,
@@ -458,6 +462,7 @@ export class ApplicationsService {
       jobTitle: app.jobTitle,
       jobReqUrl: app.jobReqUrl,
       salaryRange: app.salaryRange,
+      salary: app.salary,
       jobDescriptionMd: app.jobDescriptionMd,
       otherNotesMd: app.otherNotesMd,
       currentState: app.currentState,
@@ -503,6 +508,9 @@ export class ApplicationsService {
         ...(dto.salaryRange !== undefined && {
           salaryRange: dto.salaryRange?.trim() || null,
         }),
+        ...(dto.salary !== undefined && {
+          salary: dto.salary?.trim() || null,
+        }),
         otherNotesMd: dto.otherNotesMd,
         matchTextRevision:
           (dto.jobDescriptionMd !== undefined &&
@@ -539,6 +547,7 @@ export class ApplicationsService {
       jobTitle: updated.jobTitle,
       jobReqUrl: updated.jobReqUrl,
       salaryRange: updated.salaryRange,
+      salary: updated.salary,
       currentState: updated.currentState,
       workLocation: updated.workLocation,
       hot: updated.hot,

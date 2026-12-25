@@ -31,7 +31,7 @@ The UI creates Interested or Applied applications. Each creation records an init
 | --- | --- |
 | Company | Name unique per owner, optional website, Markdown notes, star and revisit flags, timestamps. Has applications, visits and company tag mappings. |
 | CompanyVisit | Company, visit timestamp, optional note and status. |
-| Application | One role at one company. Job title, optional posting URL and free-text salary range, Markdown description, string tags, current state, work location, flags, applied date and timestamps. |
+| Application | One role at one company. Job title, optional posting URL, optional free-text salaryRange (advertised compensation) and salary (terms the applicant told the employer they would accept), Markdown description, string tags, current state, work location, flags, applied date and timestamps. |
 | StateTransition | Application, source/destination, transition timestamp, optional note and actor. Users can edit the date and note. |
 | Event | Owner, title, type, scheduled time, Markdown notes, confirmed flag and optional company/application. Deleting a linked company/application clears the calendar reference. Calendar events are distinct from the older ApplicationEvent relation on application detail. |
 | JobBoard | Owner, name, optional link, Markdown notes, timestamps and `starred Boolean @default(false)`. Existing bookmarks receive false on migration. |

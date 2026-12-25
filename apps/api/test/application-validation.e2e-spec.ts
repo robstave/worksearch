@@ -31,6 +31,16 @@ describe('Application request validation', () => {
   afterAll(() => app.close());
 
   it.each([
+    [
+      'numeric salary',
+      { companyId: 'company-1', jobTitle: 'Job', salary: 42 },
+      'salary',
+    ],
+    [
+      'numeric range',
+      { companyId: 'company-1', jobTitle: 'Job', salaryRange: 42 },
+      'salaryRange',
+    ],
     ['missing company ID', { jobTitle: 'Engineer' }, 'companyId'],
     ['empty job title', { companyId: 'company-1', jobTitle: '' }, 'jobTitle'],
     [
@@ -54,6 +64,8 @@ describe('Application request validation', () => {
   );
 
   it.each([
+    ['numeric salary', { salary: 42 }, 'salary'],
+    ['numeric range', { salaryRange: 42 }, 'salaryRange'],
     ['a scalar tag', { tags: 'remote' }, 'tags'],
     ['a non-string tag', { tags: ['remote', 42] }, 'tags'],
     ['a string flag', { hot: 'false' }, 'hot'],

@@ -102,7 +102,12 @@ export function ApplicationFields({ draft, update, application, companyName, sav
       <div className="space-y-1">
         <Label htmlFor="salary-range">Salary Range</Label>
         <Input id="salary-range" className="min-h-10" value={draft.salaryRange} onChange={e => update('salaryRange', e.target.value)}
-          placeholder="e.g., $120k–$150k posted, asked for $145k" />
+          placeholder="Advertised range, e.g. $120k–$150k" />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="salary">Salary</Label>
+        <Input id="salary" className="min-h-10" value={draft.salary} onChange={e => update('salary', e.target.value)}
+          placeholder="What you told them you’d accept, e.g. $145k plus bonus" />
       </div>
       <div className="space-y-1">
         <Label htmlFor="work-location">Work Location</Label>

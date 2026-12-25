@@ -8,6 +8,7 @@ export function makeDraft(app: ApplicationDetail | null, companyId = '') {
     jobTitle: app?.jobTitle ?? '',
     jobReqUrl: app?.jobReqUrl ?? '',
     salaryRange: app?.salaryRange ?? '',
+    salary: app?.salary ?? '',
     workLocation: (app ? app.workLocation || '' : 'HYBRID') as WorkLocationType | '',
     easyApply: !!app?.easyApply,
     coverLetter: !!app?.coverLetter,

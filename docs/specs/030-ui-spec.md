@@ -27,7 +27,7 @@ The board has one column per status in the [pipeline](010-domain-model.md). Each
 
 ## 4. Applications List
 
-The desktop table shows priority, company, job title, salary range, work location, state, applied date and update date. Mobile and tablet use cards with a sort selector. Users can sort columns, paginate, search by company/title, select any current state or filter by an applied date. Company links open the company. The row or title opens the application. The priority button toggles Hot in place.
+The desktop table shows priority, company, job title, compensation (Salary Range and Salary), work location, state, applied date and update date. Mobile and tablet use cards with a sort selector. Users can sort columns, paginate, search by company/title, select any current state or filter by an applied date. Company links open the company. The row or title opens the application. The priority button toggles Hot in place.
 
 Work-location badges retain their existing square shape, letter and theme colors. Hover or keyboard focus reveals the full meaning. Remote (R) uses info, On-site (O) warning, Hybrid (H) secondary and Contract (C) success. Missing values show a dash. These represent work location/type. Company status badges use the separate pipeline alphabet.
 
@@ -35,7 +35,9 @@ The priority icon shows 🔥 Hot, otherwise ⚠️ Shady, otherwise 🎯 Long Sh
 
 ## 5. Application detail
 
-Select an existing company using the typeahead, enter a title and choose Save as Interested or Create Application (Applied). The editor supports a posting link, free-text salary range, applied date, work location, priority/other flags, normalized tags and Markdown notes. Saved applications offer note preview/edit, allowed next-state buttons, Add Event, Save, Save & Close and confirmed deletion. Transition history supports editing dates/notes, date presets and confirmed reset to the first state. Moving to Ghosted from the detail page uses applied date plus 30 days when available. For applications created over three months ago, moving to Rejected uses applied date or creation time.
+Select an existing company using the typeahead, enter a title and choose Save as Interested or Create Application (Applied). The editor supports a posting link, two optional free-text fields (Salary Range for the advertised range and Salary for what you told the employer you would accept), applied date, work location, priority/other flags, normalized tags and Markdown notes. Saved applications offer note preview/edit, allowed next-state buttons, Add Event, Save, Save & Close and confirmed deletion. Transition history supports editing dates/notes, date presets and confirmed reset to the first state. Moving to Ghosted from the detail page uses applied date plus 30 days when available. For applications created over three months ago, moving to Rejected uses applied date or creation time.
+
+Existing Salary Range notes remain intact, including combined amounts. Salary starts blank because the quoted terms cannot be inferred reliably.
 
 ## 6. Companies
 

@@ -182,6 +182,7 @@ model Application {
   coverLetter      Boolean  @default(false)
   shady            Boolean  @default(false)
   longShot         Boolean  @default(false)
+  securityClearance Boolean  @default(false)
   hot              Boolean  @default(false)
   hotDate          DateTime?
   appliedAt        DateTime?

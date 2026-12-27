@@ -31,7 +31,7 @@ The desktop table shows priority, company, job title, salary range, work locatio
 
 Work-location badges retain their existing square shape, letter and theme colors. Hover or keyboard focus reveals the full meaning. Remote (R) uses info, On-site (O) warning, Hybrid (H) secondary and Contract (C) success. Missing values show a dash. These represent work location/type. Company status badges use the separate pipeline alphabet.
 
-The priority icon shows 🔥 Hot, otherwise ⚠️ Shady, otherwise 🎯 Long Shot, otherwise a plus. Easy Apply (⚡) and Cover Letter (📝) have their own saved checkboxes in the editor. The list also shows applied/interviewed/passed-on metrics and a selectable daily activity chart for 30, 60, 90 or 365 days.
+The priority icon shows 🔥 Hot, otherwise ⚠️ Shady, otherwise 🎯 Long Shot, otherwise a plus. Easy Apply (⚡), Cover Letter (📝) and Security Clearance (🔒) have their own saved checkboxes in the editor. The list also shows applied/interviewed/passed-on metrics and a selectable daily activity chart for 30, 60, 90 or 365 days.
 
 ## 5. Application detail
 

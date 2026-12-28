@@ -167,6 +167,7 @@ model Application {
   jobTitle         String
   jobReqUrl        String?
   salaryRange      String?
+  salaryRequirements String?
   jobDescriptionMd String
   otherNotesMd String @default("")
   matchScore Int?

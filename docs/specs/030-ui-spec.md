@@ -36,7 +36,7 @@ The priority icon shows 🔥 Hot, otherwise ⚠️ Shady, otherwise 🎯 Long Sh
 
 ## 5. Application detail
 
-Select an existing company using the typeahead, enter a title and choose Save as Interested or Create Application (Applied). The editor supports a posting link, free-text salary range, applied date, work location, priority/other flags, normalized tags and Markdown notes. Saved applications offer note preview/edit, allowed next-state buttons, Add Event, Save, Save & Close and confirmed deletion. Transition history supports editing dates/notes, date presets and confirmed reset to the first state. Moving to Ghosted from the detail page uses applied date plus 30 days when available. For applications created over three months ago, moving to Rejected uses applied date or creation time.
+Select an existing company using the typeahead, enter a title and choose Save as Interested or Create Application (Applied). The editor supports a posting link, free-text salary range, separate optional Salary Requirements text (form only, excluded from lists), applied date, work location, priority/other flags, normalized tags and Markdown notes. Saved applications offer note preview/edit, allowed next-state buttons, Add Event, Save, Save & Close and confirmed deletion. Transition history supports editing dates/notes, date presets and confirmed reset to the first state. Moving to Ghosted from the detail page uses applied date plus 30 days when available. For applications created over three months ago, moving to Rejected uses applied date or creation time.
 
 ## 6. Companies
 

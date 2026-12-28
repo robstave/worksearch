@@ -46,7 +46,8 @@ Deleting a company cascades to its applications and visits. Deleting an applicat
 - `appliedAt` is a stored, editable date. Creating or first moving into Applied sets it if omitted. Date-only inputs retain their calendar day in list and badge displays.
 - `lastTransitionAt` is the maximum recorded transition timestamp. It can be null. Updating the title, notes or Hot flag does not constitute a status update.
 - Work location is nullable, with a schema default of Hybrid. Compact badges use **R** Remote (`REMOTE`), **O** On-site (`ONSITE`), **H** Hybrid (`HYBRID`) and **C** Contract (`CONTRACT`).
-- Easy Apply, Cover Letter, Shady, Long Shot and Hot are independent booleans. The list's priority control shows Hot first, then Shady, then Long Shot, then a plus. Activating it toggles Hot only. Turning Hot on stamps `hotDate`. Turning it off clears that date. Check Hot clears flags older than one calendar month.
+- Security Clearance records whether the listing involves any clearance, including Top Secret. It defaults to false and stores neither a level nor the applicant’s clearance status.
+- Easy Apply, Cover Letter, Shady, Long Shot, Security Clearance and Hot are independent booleans. The list's priority control shows Hot first, then Shady, then Long Shot, then a plus. Activating it toggles Hot only. Turning Hot on stamps `hotDate`. Turning it off clears that date. Check Hot clears flags older than one calendar month.
 - Calendar types are Screening, Interview, Tech Screening, Todo, Meetup, Follow-up, Call, Deadline, None and Other. The event form offers confirmation and a separate follow-up for Screening, Interview, Tech Screening and Call. A follow-up inherits the links and defaults to seven days later.
 
 ### Resume

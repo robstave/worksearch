@@ -31,6 +31,8 @@ Each item includes identity, website, notes, flags, tags, timestamps, `applicati
 
 ## Applications and transitions
 
+Application POST and PATCH accept an optional boolean `securityClearance`. Omission defaults to false on creation and preserves the value on edit. List, board, detail, create and update responses include the flag.
+
 | Method and path | Behavior |
 | --- | --- |
 | GET /applications | Same paginated envelope as companies. Supports state, applicationId, companyId, search (company/title), appliedDate and a relational tag filter. Sorts include updatedAt (default descending), company, appliedAt, jobTitle, state, workLocation and hot. Hot uses hot first, then most recent hotDate. |

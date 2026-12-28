@@ -112,12 +112,19 @@ describe('CompaniesService', () => {
     it('should return a company when found', async () => {
       mockPrismaService.company.findFirst.mockResolvedValue({
         ...mockCompany,
-        apps: [],
+        apps: [
+          { ...mockCompany.apps[0], matchScore: 0 },
+          { ...mockCompany.apps[1], matchScore: null },
+        ],
       });
 
       const result = await service.findOne('company-123', 'user-123');
 
       expect(result.id).toBe('company-123');
+      expect(result.applications.map((app) => app.matchScore)).toEqual([
+        0,
+        null,
+      ]);
       expect(result.name).toBe('Test Company');
     });
 

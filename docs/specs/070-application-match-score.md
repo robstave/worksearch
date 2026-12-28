@@ -37,7 +37,7 @@ Use existing shared UI controls, semantic tokens, Markdown edit/preview and resp
 
 ## 4. Applications list
 
-Add a compact numeric **match score badge** beside the current row/card badges on the Applications List, in desktop and mobile layouts. Display the actual integer including 0; unscored applications have no score badge (or a neutral dash if a dedicated column is chosen). Tooltip/accessibility name: “Job match: 82 out of 100”; add stale wording when appropriate. Keep existing priority icons (Hot > Shady > Long Shot), work-location badge and state badge intact; the match number is not another state or priority. Do not modify list pagination, filter or sort semantics. Keep Score Notes and source texts on the application detail only, not in the list badge or shared externally. No score sort/filter or board/Companies badge change in this first release unless agreed in review.
+Add a compact numeric **match score badge** beside the current row/card badges on the Applications List, in desktop and mobile layouts. Display the actual integer including 0; unscored applications have no score badge (or a neutral dash if a dedicated column is chosen). Tooltip/accessibility name: “Job match: 82 out of 100”; add stale wording when appropriate. Keep existing priority icons (Hot > Shady > Long Shot), work-location badge and state badge intact; the match number is not another state or priority. Do not modify list pagination, filter or sort semantics. Keep Score Notes and source texts on the application detail only, not in the list badge or shared externally. Company detail also uses the compact score (see [Companies](030-ui-spec.md#6-companies)). No score sorting, filtering or board or companies index changes.
 
 ## 5. Gemini configuration and service
 

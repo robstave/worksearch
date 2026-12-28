@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { CompanyDetail } from '@/api';
+import { MatchScore } from '@/components/MatchScore';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -28,7 +29,15 @@ export function Applications({ company, toggleHot }: { company: CompanyDetail; t
               </svg>
             </Button>
             <Link to={`/applications/${app.id}`} className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center justify-between gap-2 rounded focus-visible:outline-2 focus-visible:outline-ring">
-              <span className="min-w-0 break-words font-medium">{app.jobTitle}{app.appliedAt && <span className="block text-xs text-muted-foreground">Applied: {formatApplicationDate(app.appliedAt)}</span>}</span>
+              <span className="min-w-0 break-words font-medium">
+                {app.jobTitle}
+                {(app.appliedAt || app.matchScore != null) && (
+                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    {app.appliedAt && <span>Applied: {formatApplicationDate(app.appliedAt)}</span>}
+                    {app.matchScore != null && <MatchScore score={app.matchScore} compact />}
+                  </span>
+                )}
+              </span>
               <Badge className={STATE_CLASSES[app.currentState]}>{STATE_LABELS[app.currentState]}</Badge>
             </Link>
           </li>

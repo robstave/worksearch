@@ -25,7 +25,7 @@ Each item includes identity, website, notes, flags, tags, timestamps, `applicati
 | Method and path | Behavior |
 | --- | --- |
 | POST /companies | Accepts name and optional website, notesMd, star and revisit. Duplicate names per owner return 409. |
-| GET /companies/:id | Includes linked applications with their dates, current states, hot and hotDate. |
+| GET /companies/:id | Includes linked applications with their dates, current states, hot, hotDate and nullable matchScore. |
 | PATCH /companies/:id, DELETE /companies/:id | Update supplied company fields or delete the company and its dependent applications/visits. |
 | GET /companies/:id/visits, POST /companies/:id/visits | Read newest first or append a visit with optional note and status. |
 

@@ -189,6 +189,7 @@ describe('ApplicationsService', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             salaryRange: mockApplication.salaryRange,
+            securityClearance: false,
           }),
         }),
       );

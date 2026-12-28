@@ -110,6 +110,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
       resumeId: application && draft.resumeId === (application.resumeId ?? '') ? undefined : draft.resumeId || null,
       jobTitle, workLocation: draft.workLocation || undefined,
       easyApply: draft.easyApply, coverLetter: draft.coverLetter, hot: draft.hot, shady: draft.shady, longShot: draft.longShot,
+      securityClearance: draft.securityClearance,
     };
     return mutate(async () => {
       if (!application) {

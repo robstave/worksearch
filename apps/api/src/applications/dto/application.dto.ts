@@ -78,6 +78,10 @@ export class CreateApplicationDto {
   @IsBoolean()
   longShot?: boolean;
 
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  securityClearance?: boolean;
+
   @IsOptional()
   @IsBoolean()
   hot?: boolean;
@@ -143,6 +147,10 @@ export class UpdateApplicationDto {
   @IsOptional()
   @IsBoolean()
   longShot?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  securityClearance?: boolean;
 
   @IsOptional()
   @IsBoolean()

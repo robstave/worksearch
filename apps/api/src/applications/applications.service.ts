@@ -125,6 +125,7 @@ export class ApplicationsService {
             hot: a.hot,
             shady: a.shady,
             longShot: a.longShot,
+            securityClearance: a.securityClearance,
             hotDate: a.hotDate?.toISOString() ?? null,
             tags: a.tagsList,
             lastTransitionAt:
@@ -305,6 +306,7 @@ export class ApplicationsService {
         hot: a.hot,
         shady: a.shady,
         longShot: a.longShot,
+        securityClearance: a.securityClearance,
         hotDate: a.hotDate?.toISOString() ?? null,
         tags: a.tagsList,
         lastTransitionAt:
@@ -359,6 +361,7 @@ export class ApplicationsService {
       workLocation: app.workLocation,
       shady: app.shady,
       longShot: app.longShot,
+      securityClearance: app.securityClearance,
       easyApply: app.easyApply,
       coverLetter: app.coverLetter,
       hot: app.hot,
@@ -430,6 +433,7 @@ export class ApplicationsService {
         easyApply: dto.easyApply ?? false,
         shady: dto.shady ?? false,
         longShot: dto.longShot ?? false,
+        securityClearance: dto.securityClearance ?? false,
         hot: dto.hot ?? false,
         hotDate: dto.hot ? new Date() : null,
         coverLetter: dto.coverLetter ?? false,
@@ -464,6 +468,7 @@ export class ApplicationsService {
       workLocation: app.workLocation,
       shady: app.shady,
       longShot: app.longShot,
+      securityClearance: app.securityClearance,
       hot: app.hot,
       hotDate: app.hotDate?.toISOString() ?? null,
       tags: app.tagsList,
@@ -521,6 +526,9 @@ export class ApplicationsService {
         ...(dto.easyApply !== undefined && { easyApply: dto.easyApply }),
         ...(dto.shady !== undefined && { shady: dto.shady }),
         ...(dto.longShot !== undefined && { longShot: dto.longShot }),
+        ...(dto.securityClearance !== undefined && {
+          securityClearance: dto.securityClearance,
+        }),
         ...(dto.coverLetter !== undefined && { coverLetter: dto.coverLetter }),
         ...(dto.appliedAt !== undefined && {
           appliedAt: dto.appliedAt ? new Date(dto.appliedAt) : null,
@@ -544,6 +552,7 @@ export class ApplicationsService {
       hot: updated.hot,
       shady: updated.shady,
       longShot: updated.longShot,
+      securityClearance: updated.securityClearance,
       hotDate: updated.hotDate?.toISOString() ?? null,
       tags: updated.tagsList,
       createdAt: updated.createdAt.toISOString(),

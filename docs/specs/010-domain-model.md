@@ -36,6 +36,7 @@ The UI creates Interested or Applied applications. Each creation records an init
 | Event | Owner, title, type, scheduled time, Markdown notes, confirmed flag and optional company/application. Deleting a linked company/application clears the calendar reference. Calendar events are distinct from the older ApplicationEvent relation on application detail. |
 | JobBoard | Owner, name, optional link, Markdown notes, timestamps and `starred Boolean @default(false)`. Existing bookmarks receive false on migration. |
 | Note | Owner, name, optional copyable value, Markdown notes and timestamps. |
+| Interview | Personal rehearsal story, independent of applications and interview stages. Required owner (cascade delete), trimmed nonblank title, storyMd and notesMd (empty by default), free-form tags (empty string array by default), createdAt and updatedAt. |
 | Tags | CompanyTag, ApplicationTag and their mapping tables exist. The current application editor saves its tags in Application.tagsList. |
 
 Deleting a company cascades to its applications and visits. Deleting an application cascades to its transitions. Deleting the user cascades to owned records.

@@ -11,6 +11,7 @@ The layout protects signed-in pages. The top navigation exposes Applications Boa
 | /companies, /companies/:id | Company directory and details |
 | /resources, /job-boards, /job-boards/:id | Resources entry redirects to the bookmark list. Boards have a detail/editor page. |
 | /resources/notes, /resources/notes/:id, /resources/resumes | Notes list/editor and the Resumes editor |
+| /resources/interviews, /resources/interviews/:id | Interviews list and story editor. Use new for creation. |
 | /calendar, /events/:id | Calendar and event editor |
 | /analytics/sankey, /analytics/heatmap, /analytics/timeline, /analytics/distribution | Flow, activity, duration and distribution views |
 | /profile, /settings, /admin/users | Profile, timezone settings and user administration |
@@ -50,6 +51,7 @@ Star and revisit are direct toggles. The ellipsis menu offers Edit company, New 
 - Calendar shows a monthly grid, upcoming events and recent past events. Open an event to edit, or start one with date/company/application context. Confirmable event types show a checkbox and adjustable follow-up scheduling. Notes support Markdown.
 - Sankey shows weighted all-time transitions. The heatmap shows daily application counts over the past year with links to date-filtered list results. The swimlane charts duration by state, with terminal markers and a date-range selector. Distribution shows work locations, top tags and hot interview follow-ups with direct View in List and Unhot controls.
 - Job boards have a name, optional external link, previewable Markdown notes and a favorite. An outlined or filled star toggles in place. Desktop header sorting and the card sort selector support favorites first or last.
+- Resources → Interviews shows a searchable table (cards below 1024px) with title, story and notes excerpts, custom tags and created/updated dates. Select a record to rehearse from Markdown previews, edit either text field, or add and remove tags. Only Title is required. Save returns to the list. Confirm before deleting.
 - Notes have a name, a value with a Copy action, and Markdown content. In Resources → Resumes, assign a readable key, paste text or select a PDF. PDF.js extracts text on-device. Scanned or unreadable PDFs show a paste fallback. Review and manually edit the text, optionally scrub common emails and North American phone numbers, then Save or Cancel. Scrubbing is a draft operation and may miss identifiers. Applications offer an optional owner-scoped resume selection and the same inline editor. Saving a shared resume from an application makes a named copy and relinks only that application.
 
 ## 8. Shared interaction and accessibility

@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { CompaniesModule } from './companies/companies.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { NotesModule } from './notes/notes.module';
+import { InterviewsModule } from './interviews/interviews.module';
 import { JobBoardsModule } from './job-boards/job-boards.module';
 import { AdminModule } from './admin/admin.module';
 import { EventsModule } from './events/events.module';
@@ -21,6 +22,7 @@ import { ResumesController } from './resumes/resumes.controller';
     ApplicationsModule,
     JobBoardsModule,
     NotesModule,
+    InterviewsModule,
     AdminModule,
     EventsModule,
     McpModule,

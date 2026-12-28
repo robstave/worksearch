@@ -11,6 +11,7 @@ export function ResourcesLayout() {
           { to: '/job-boards', label: 'Job Boards' },
           { to: '/resources/resumes', label: 'Resumes' },
           { to: '/resources/notes', label: 'Notes' },
+          { to: '/resources/interviews', label: 'Interviews' },
         ].map((tab) => <NavLink
           key={tab.to}
           to={tab.to}

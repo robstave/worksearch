@@ -89,7 +89,7 @@ export interface CompanyListItem extends Company {
 
 export interface CompanyDetail extends Company {
   tags: string[];
-  applications: (CompanyApplicationStatus & Pick<Application, 'hot' | 'hotDate'>)[];
+  applications: (CompanyApplicationStatus & Pick<Application, 'hot' | 'hotDate' | 'matchScore'>)[];
 }
 
 export interface CompanyVisit {

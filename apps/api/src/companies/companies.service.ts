@@ -131,6 +131,7 @@ export class CompaniesService {
             ...applicationStatusSelect,
             hot: true,
             hotDate: true,
+            matchScore: true,
           },
         },
       },
@@ -154,6 +155,7 @@ export class CompaniesService {
         currentState: a.currentState,
         appliedAt: a.appliedAt?.toISOString() ?? null,
         hot: a.hot,
+        matchScore: a.matchScore,
         hotDate: a.hotDate?.toISOString() ?? null,
         lastTransitionAt:
           a.transitions[0]?.transitionedAt?.toISOString() ?? null,

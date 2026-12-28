@@ -44,7 +44,7 @@ Search by name, filter favorites or revisits and paginate 20 at a time. Desktop 
 
 Only the Companies table uses this column arrangement. A fixed table layout and colgroup reserve space for names, websites and badges while keeping flags, counts and actions compact. Names and URLs truncate with a full-text title. Overflow scrolls horizontally. Below the large breakpoint the same controls and statuses appear on cards.
 
-Star and revisit are direct toggles. The ellipsis menu offers Edit company, New application (preselects company) and Delete company (confirmation). Details support name, website, Markdown notes, flags, Save & Add Application, links to application detail, inline Hot toggles, events and visit history with optional status and notes.
+Star and revisit are direct toggles. The ellipsis menu offers Edit company, New application (preselects company) and Delete company (confirmation). Details support name, website, Markdown notes, flags, Save & Add Application, links to application detail, inline Hot toggles, events and visit history with optional status and notes. In company detail, each application link shows its saved match score inline after the small applied date, wrapping as needed without a separate column. Show the score alone when undated, include zero and omit missing scores.
 
 ## 7. Calendar, analytics and resources
 

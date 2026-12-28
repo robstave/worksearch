@@ -31,6 +31,7 @@ const flags = [
   { key: 'hot', icon: '🔥', label: 'Hot', hint: 'High priority opportunity.' },
   { key: 'shady', icon: '⚠️', label: 'Shady', hint: 'A listing that seems sketchy: too vague, possibly AI-generated, or possibly a ghost job.' },
   { key: 'longShot', icon: '🎯', label: 'Long Shot', hint: 'Applied even though it’s unlikely to lead to an interview.' },
+  { key: 'securityClearance', icon: '🔒', label: 'Security Clearance', hint: 'The listing involves a security clearance of any level, including Top Secret.' },
 ] as const;
 
 export function ApplicationFields({ draft, update, application, companyName, saving, editingUrl, setEditingUrl }: FieldsProps) {

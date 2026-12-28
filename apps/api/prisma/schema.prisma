@@ -179,12 +179,13 @@ model Application {
 
   currentState     AppState @default(INTERESTED)
   workLocation     WorkLocationType? @default(HYBRID)
-  easyApply        Boolean  @default(false)
-  coverLetter      Boolean  @default(false)
-  shady            Boolean  @default(false)
-  longShot         Boolean  @default(false)
-  hot              Boolean  @default(false)
-  hotDate          DateTime?
+  easyApply         Boolean  @default(false)
+  coverLetter       Boolean  @default(false)
+  shady             Boolean  @default(false)
+  longShot          Boolean  @default(false)
+  securityClearance Boolean  @default(false)
+  hot               Boolean  @default(false)
+  hotDate           DateTime?
   appliedAt        DateTime?
 
   createdAt        DateTime @default(now())

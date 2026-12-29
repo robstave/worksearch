@@ -106,6 +106,11 @@ export function ApplicationFields({ draft, update, application, companyName, sav
           placeholder="e.g., $120k–$150k posted, asked for $145k" />
       </div>
       <div className="space-y-1">
+        <Label htmlFor="salary-requirements">Salary Requirements</Label>
+        <Input id="salary-requirements" className="min-h-10" value={draft.salaryRequirements}
+          onChange={e => update('salaryRequirements', e.target.value)} />
+      </div>
+      <div className="space-y-1">
         <Label htmlFor="work-location">Work Location</Label>
         <Select id="work-location" className="min-h-10" value={draft.workLocation}
           onChange={e => update('workLocation', e.target.value as WorkLocationType | '')}>

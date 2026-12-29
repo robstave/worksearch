@@ -20,6 +20,7 @@ describe('ApplicationsService', () => {
     jobTitle: 'Software Engineer',
     jobReqUrl: 'https://example.com/job',
     salaryRange: '$120k–$150k posted, asked for $145k',
+    salaryRequirements: null,
     jobDescriptionMd: '# Job Description',
     tagsList: ['react', 'typescript'],
     currentState: 'INTERESTED',
@@ -189,6 +190,7 @@ describe('ApplicationsService', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             salaryRange: mockApplication.salaryRange,
+            salaryRequirements: null,
             securityClearance: false,
           }),
         }),
@@ -230,6 +232,23 @@ describe('ApplicationsService', () => {
         expect.objectContaining({
           data: expect.objectContaining({ salaryRange }),
         }),
+      );
+    });
+
+    it('trims salary requirements without changing the range', async () => {
+      mockPrismaService.application.findFirst.mockResolvedValue(mockApplication);
+      mockPrismaService.application.update.mockResolvedValue({
+        ...mockApplication,
+        salaryRequirements: 'Flexible',
+      });
+
+      const result = await service.update('app-123', 'user-123', {
+        salaryRequirements: '  Flexible ',
+      });
+
+      expect(result.salaryRequirements).toBe('Flexible');
+      expect(mockPrismaService.application.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { salaryRequirements: 'Flexible' } }),
       );
     });
 

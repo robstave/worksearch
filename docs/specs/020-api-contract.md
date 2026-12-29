@@ -37,9 +37,9 @@ Application POST and PATCH accept an optional boolean `securityClearance`. Omiss
 | --- | --- |
 | GET /applications | Same paginated envelope as companies. Supports state, applicationId, companyId, search (company/title), appliedDate and a relational tag filter. Sorts include updatedAt (default descending), company, appliedAt, jobTitle, state, workLocation and hot. Hot uses hot first, then most recent hotDate. |
 | GET /applications/board | Returns a column per state with total, hasMore and items ordered by most recently updated. limitPerState defaults to 25 and is bounded to 1–100. |
-| POST /applications | Requires companyId and jobTitle. Accepts initialState, appliedAt, posting URL, salaryRange, Markdown description, workLocation and application flags. Defaults to Interested. |
-| GET /applications/:id | List fields plus description, Easy Apply, Cover Letter, transition history and older application-event records. |
-| PATCH /applications/:id | Updates supplied fields including string-array tags, dates, URL, salary range and flags. |
+| POST /applications | Requires companyId and jobTitle. Accepts initialState, appliedAt, posting URL, salaryRange, optional free-text salaryRequirements, Markdown description, workLocation and application flags. Defaults to Interested. |
+| GET /applications/:id | List fields plus nullable salaryRequirements, description, Easy Apply, Cover Letter, transition history and older application-event records. |
+| PATCH /applications/:id | Updates supplied fields including string-array tags, dates, URL, salary range, salaryRequirements and flags. Null or blank salaryRequirements clears it. Omission preserves it. |
 | POST /applications/:id/move | Accepts toState, optional note and transitionedAt. Returns applicationId, fromState, toState and timestamp. Invalid moves return 409. |
 | PATCH /applications/:id/transitions/:transitionId | Updates the selected transition date and/or note. |
 | POST /applications/:id/reset | Keeps the earliest transition, deletes the remainder, restores currentState and returns counts. |

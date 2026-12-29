@@ -105,6 +105,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
     if (!application && !draft.companyId) return toast('Company is required', 'destructive');
 
     const salaryRange = draft.salaryRange.trim() || null;
+    const salaryRequirements = draft.salaryRequirements.trim() || null;
     const fields = {
       jobDescriptionMd: draft.description, otherNotesMd: draft.otherNotes,
       resumeId: application && draft.resumeId === (application.resumeId ?? '') ? undefined : draft.resumeId || null,
@@ -116,6 +117,7 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
       if (!application) {
         const created = await applicationsApi.create({
           ...fields, companyId: draft.companyId, jobReqUrl: href ?? undefined, salaryRange: salaryRange ?? undefined,
+          salaryRequirements: salaryRequirements ?? undefined,
           initialState, appliedAt: initialState === 'APPLIED' ? draft.appliedAt : undefined,
         });
         if (draft.tags.length) await applicationsApi.update(created.id, { tags: draft.tags });
@@ -124,13 +126,17 @@ function ApplicationEditor({ application, onRefresh }: EditorProps) {
         await applicationsApi.update(application.id, {
           ...fields, jobReqUrl: changed ? href : undefined,
           salaryRange: salaryRange === (application.salaryRange ?? null) ? undefined : salaryRange,
+          salaryRequirements: salaryRequirements === (application.salaryRequirements ?? null) ? undefined : salaryRequirements,
           appliedAt: draft.appliedAt || undefined, tags: draft.tags,
         });
         if (closeAfter) navigate('/applications/list');
         else {
           const refreshed = await applicationsApi.get(application.id);
           onRefresh(refreshed);
-          setDraft(current => ({ ...current, resumeId: refreshed.resumeId ?? '', jobReqUrl: refreshed.jobReqUrl ?? '', salaryRange: refreshed.salaryRange ?? '' }));
+          setDraft(current => ({
+            ...current, resumeId: refreshed.resumeId ?? '', jobReqUrl: refreshed.jobReqUrl ?? '',
+            salaryRequirements: refreshed.salaryRequirements ?? '', salaryRange: refreshed.salaryRange ?? '',
+          }));
           setEditingUrl(false);
         }
       }

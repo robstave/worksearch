@@ -349,6 +349,7 @@ export class ApplicationsService {
       jobTitle: app.jobTitle,
       jobReqUrl: app.jobReqUrl,
       salaryRange: app.salaryRange,
+      salaryRequirements: app.salaryRequirements,
       jobDescriptionMd: app.jobDescriptionMd,
       otherNotesMd: app.otherNotesMd,
       matchScore: app.matchScore,
@@ -429,6 +430,7 @@ export class ApplicationsService {
         jobTitle: dto.jobTitle,
         jobReqUrl: dto.jobReqUrl ?? null,
         salaryRange: dto.salaryRange?.trim() || null,
+        salaryRequirements: dto.salaryRequirements?.trim() || null,
         workLocation: dto.workLocation ?? null,
         easyApply: dto.easyApply ?? false,
         shady: dto.shady ?? false,
@@ -462,6 +464,7 @@ export class ApplicationsService {
       jobTitle: app.jobTitle,
       jobReqUrl: app.jobReqUrl,
       salaryRange: app.salaryRange,
+      salaryRequirements: app.salaryRequirements,
       jobDescriptionMd: app.jobDescriptionMd,
       otherNotesMd: app.otherNotesMd,
       currentState: app.currentState,
@@ -508,6 +511,9 @@ export class ApplicationsService {
         ...(dto.salaryRange !== undefined && {
           salaryRange: dto.salaryRange?.trim() || null,
         }),
+        ...(dto.salaryRequirements !== undefined && {
+          salaryRequirements: dto.salaryRequirements?.trim() || null,
+        }),
         otherNotesMd: dto.otherNotesMd,
         matchTextRevision:
           (dto.jobDescriptionMd !== undefined &&
@@ -547,6 +553,7 @@ export class ApplicationsService {
       jobTitle: updated.jobTitle,
       jobReqUrl: updated.jobReqUrl,
       salaryRange: updated.salaryRange,
+      salaryRequirements: updated.salaryRequirements,
       currentState: updated.currentState,
       workLocation: updated.workLocation,
       hot: updated.hot,
